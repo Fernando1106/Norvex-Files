@@ -13880,7 +13880,7 @@ fn remote_open_dir(url: &std::path::Path) -> PathBuf {
     let folder = url.parent().map(|p| p.to_string_lossy().replace('\\', "/")).unwrap_or_default();
     // FNV-1a: the same folder gets the same name in every run, and the address (which can hold an FTP password) is not written out
     let hash = folder.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
-    std::env::temp_dir().join("rustyfiles-ftp").join(format!("{hash:016x}"))
+    std::env::temp_dir().join("norvexfiles-ftp").join(format!("{hash:016x}"))
 }
 
 pub(crate) fn open_in_background(path: PathBuf, cx: &mut App) {
@@ -16299,7 +16299,7 @@ mod remote_open_dir_tests {
         assert_ne!(a, remote_open_dir(Path::new("sftp://me@h/srv/b/notes.txt")), "another folder");
         assert_ne!(a, remote_open_dir(Path::new("sftp://me@other/srv/a/notes.txt")), "another server");
         assert_ne!(remote_open_dir(Path::new("sftp://me@h/x.txt")), remote_open_dir(Path::new("sftp://me@g/x.txt")), "two servers' roots");
-        assert!(a.starts_with(std::env::temp_dir().join("rustyfiles-ftp")));
+        assert!(a.starts_with(std::env::temp_dir().join("norvexfiles-ftp")));
         let ftp = remote_open_dir(Path::new("ftp://user:secret@h/a/notes.txt"));
         assert!(!ftp.to_string_lossy().contains("secret"), "a password in the address is not written out");
     }

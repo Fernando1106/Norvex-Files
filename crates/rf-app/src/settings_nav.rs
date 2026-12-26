@@ -88,7 +88,8 @@ pub const CATS: [(Cat, L, &str); 12] = [
     (Cat::ContextMenu, L::Menu, "Sağ tık menüsü"),
     (Cat::Input, L::Keyboard, "Klavye ve fare"),
     (Cat::Search, L::Search, "Arama"),
-    (Cat::Shell, L::PanelBottom, "Dock ve kabuk"),
+    // (Norvex Files: only the integration page is left in it)
+    if rf_settings::norvex::SHELL_PARTS { (Cat::Shell, L::PanelBottom, "Dock ve kabuk") } else { (Cat::Shell, L::AppWindow, "Windows") },
     (Cat::Look, L::Eye, "DirectLook"),
     (Cat::Addons, L::Package, "Eklentiler"),
     (Cat::Advanced, L::Wrench, "Gelişmiş"),
@@ -160,7 +161,7 @@ pub static SUBS: [SubInfo; 47] = [
     s(Sub::DockLeft, Cat::Shell, L::PanelLeft, "Dock: sol ada", "Başlat, arama, hava durumu", true),
     s(Sub::DockMiddle, Cat::Shell, L::LayoutGrid, "Dock: orta ada", "Uygulamalar, önizlemeler, simgeler", true),
     s(Sub::DockRight, Cat::Shell, L::PanelRight, "Dock: sağ ada", "Tepsi, saat, takvim, bildirimler", true),
-    s(Sub::Desktop, Cat::Shell, L::Monitor, "Masaüstü", "rustyfiles masaüstü ve simgeleri", true),
+    s(Sub::Desktop, Cat::Shell, L::Monitor, "Masaüstü", "Norvex Files masaüstü ve simgeleri", true),
     s(Sub::Integration, Cat::Shell, L::AppWindow, "Windows ile bütünleşme", "Varsayılan dosya yöneticisi, Windows kabuğu, Aç / Kaydet", true),
     s(Sub::LookWindow, Cat::Look, L::Eye, "Pencere", "DirectLook'u açma, penceresi ve davranışı", true),
     s(Sub::LookContent, Cat::Look, L::FileText, "İçerik", "Resim zemini, videolar, metin", true),
@@ -172,7 +173,7 @@ pub static SUBS: [SubInfo; 47] = [
     s(Sub::Admin, Cat::Advanced, L::ShieldCheck, "Yönetici izinleri", "Yönetici izni gereken özellikler", true),
     s(Sub::Developer, Cat::Advanced, L::Code, "Geliştirici", "Düzenleyici, Git durumu", true),
     s(Sub::Diagnostics, Cat::Advanced, L::FileText, "Tanılama", "Günlük dosyası, önbellek, betikler", true),
-    s(Sub::Speed, Cat::Advanced, L::Gauge, "Hız testi", "rustyfiles'ın hızını bu bilgisayarda ölçme", true),
+    s(Sub::Speed, Cat::Advanced, L::Gauge, "Hız testi", "Norvex Files'ın hızını bu bilgisayarda ölçme", true),
     s(Sub::About, Cat::About, L::Info, "Hakkında", "Sürüm, güncellemeler, lisanslar", true),
 ];
 
@@ -188,7 +189,8 @@ pub fn cat_of(sub: Sub) -> Cat {
 /// Whether a sub-page has something on this system. On Linux the Dock and the rustyfiles desktop do not exist yet (they are
 /// Windows' shell), and their pages were empty: they are left out of the list, the search and the links to them.
 pub fn on_this_system(sub: Sub) -> bool {
-    !(cfg!(target_os = "linux") && matches!(sub, Sub::DockGeneral | Sub::DockLeft | Sub::DockMiddle | Sub::DockRight | Sub::Desktop))
+    // (Norvex Files leaves them out on Windows too: `rf_settings::norvex`)
+    !((cfg!(target_os = "linux") || !rf_settings::norvex::SHELL_PARTS) && matches!(sub, Sub::DockGeneral | Sub::DockLeft | Sub::DockMiddle | Sub::DockRight | Sub::Desktop))
 }
 
 /// A category's sub-pages that are ready, in order.
@@ -358,10 +360,10 @@ mod tests {
     }
 
     #[test]
-    fn the_dock_and_desktop_pages_are_left_out_on_linux_only() {
+    fn the_dock_and_desktop_pages_are_left_out_on_linux_and_in_norvex_files() {
         let shell: Vec<Sub> = subs(Cat::Shell).iter().map(|i| i.sub).collect();
         for sub in [Sub::DockGeneral, Sub::DockLeft, Sub::DockMiddle, Sub::DockRight, Sub::Desktop] {
-            assert_eq!(shell.contains(&sub), !cfg!(target_os = "linux"), "{sub:?}");
+            assert_eq!(shell.contains(&sub), rf_settings::norvex::SHELL_PARTS && !cfg!(target_os = "linux"), "{sub:?}");
         }
         // (the category keeps its integration page: setting the default file manager works on Linux too)
         assert!(shell.contains(&Sub::Integration));

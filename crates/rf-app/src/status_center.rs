@@ -3500,9 +3500,9 @@ fn update_row(p: &Palette) -> Option<AnyElement> {
     use crate::installer::State;
     let store = matches!(crate::installer::state(), State::StoreUpdate);
     let (title, detail, pct, ready) = match crate::installer::state() {
-        State::Downloading(v, pct) => (t!("rustyfiles {v} indiriliyor").replace("{v}", &v), crate::i18n::pct(pct as f32), Some(pct), false),
-        State::Preparing(v) => (t!("rustyfiles {v} hazırlanıyor").replace("{v}", &v), t!("Hazırlanıyor…").to_string(), None, false),
-        State::Ready(v) => (t!("rustyfiles {v} hazır").replace("{v}", &v), t!("Yeniden başlatınca kurulur").to_string(), None, true),
+        State::Downloading(v, pct) => (t!("Norvex Files {v} indiriliyor").replace("{v}", &v), crate::i18n::pct(pct as f32), Some(pct), false),
+        State::Preparing(v) => (t!("Norvex Files {v} hazırlanıyor").replace("{v}", &v), t!("Hazırlanıyor…").to_string(), None, false),
+        State::Ready(v) => (t!("Norvex Files {v} hazır").replace("{v}", &v), t!("Yeniden başlatınca kurulur").to_string(), None, true),
         // (the Store edition: told here too; its button opens the Store page instead of restarting)
         State::StoreUpdate => (t!("Microsoft Store'da yeni sürüm var.").to_string(), String::new(), None, true),
         _ => return None,
@@ -3577,9 +3577,9 @@ pub fn update_toast(p: &Palette, picker: bool, dismissed: Option<&str>) -> Optio
     let important = crate::installer::is_important(&v);
     let (edge, sign) = if important { (p.danger, L::TriangleAlert) } else { (p.accent, L::RefreshCw) };
     let (title, line) = if important {
-        (t!("Önemli güncelleme: rustyfiles {v}").replace("{v}", &v), t!("Önemli düzeltmeler içeriyor. Şimdi yeniden başlatın.").to_string())
+        (t!("Önemli güncelleme: Norvex Files {v}").replace("{v}", &v), t!("Önemli düzeltmeler içeriyor. Şimdi yeniden başlatın.").to_string())
     } else {
-        (t!("rustyfiles {v} hazır").replace("{v}", &v), t!("Yeniden başlatınca kurulur").to_string())
+        (t!("Norvex Files {v} hazır").replace("{v}", &v), t!("Yeniden başlatınca kurulur").to_string())
     };
     Some(
         div()

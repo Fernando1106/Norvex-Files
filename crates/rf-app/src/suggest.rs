@@ -67,7 +67,7 @@ fn settled(t: Tip, s: &Settings, f: &Facts) -> bool {
             Tip::CatchExplorer => s.catch_explorer_windows,
             Tip::Archives => s.quick_setup_clicked.iter().any(|k| k == "archives"),
             Tip::Admin => f.admin,
-            Tip::Dock => s.dock_enabled,
+            Tip::Dock => s.dock_enabled || !rf_settings::norvex::SHELL_PARTS,
             Tip::Background => s.run_in_background,
         }
 }
@@ -401,7 +401,9 @@ mod tests {
         assert_eq!(due(&used_for(2, 5), &f), Some(Tip::CatchExplorer), "folders open here: the Explorer windows next");
         let mut s = used_for(3, 12);
         s.catch_explorer_windows = true;
-        assert_eq!(due(&s, &f), Some(Tip::Dock));
+        // (Norvex Files never offers the Dock)
+        let dock = rf_settings::norvex::SHELL_PARTS.then_some(Tip::Dock);
+        assert_eq!(due(&s, &f), dock);
         s.dock_enabled = true;
         assert_eq!(due(&s, &f), None, "everything is on");
     }
@@ -412,7 +414,7 @@ mod tests {
         assert_eq!(due(&s, &at(NOW)), Some(Tip::FileManager));
         answered(Tip::FileManager, &mut s, NOW);
         assert_eq!(due(&s, &at(NOW + DAY_MS / 2)), None, "one a day");
-        assert_eq!(due(&s, &at(NOW + DAY_MS)), Some(Tip::Dock), "the file manager is not offered again");
+        assert_eq!(due(&s, &at(NOW + DAY_MS)), rf_settings::norvex::SHELL_PARTS.then_some(Tip::Dock), "the file manager is not offered again");
     }
 
     #[test]
@@ -531,22 +533,22 @@ impl Item {
         match self {
             Item::FileManager => (
                 L::AppWindow,
-                t!("Klasörler rustyfiles'ta açılsın"),
+                t!("Klasörler Norvex Files'ta açılsın"),
                 t!("Win+E, masaüstündeki klasörler ve diğer programların \"Klasörde göster\" komutu"),
             ),
             Item::CatchExplorer => (
                 L::ExternalLink,
                 t!("Explorer pencerelerini yakala"),
-                t!("Explorer'da açılan bir klasör, onu kim açmış olursa olsun rustyfiles'ta açılır"),
+                t!("Explorer'da açılan bir klasör, onu kim açmış olursa olsun Norvex Files'ta açılır"),
             ),
             Item::Dock => (L::PanelBottom, t!("Dock"), t!("Görev çubuğu yerine Başlat, uygulamalar, tepsi ve saat; tek anahtarla kapanır")),
             Item::Glass => (L::Sparkles, "HyperGlass", t!("Pencerelerin arkası cam gibi buzlu görünür")),
             Item::Archives => (
                 L::FileArchive,
-                t!("Arşivler rustyfiles'ta açılsın"),
-                t!("Zip, 7z, rar çift tıklayınca açılır; Windows'un sayfasında rustyfiles'ı seçin"),
+                t!("Arşivler Norvex Files'ta açılsın"),
+                t!("Zip, 7z, rar çift tıklayınca açılır; Windows'un sayfasında Norvex Files'ı seçin"),
             ),
-            Item::Dialogs => (L::FolderOpen, t!("Aç / Kaydet pencereleri"), t!("Diğer programların dosya açma ve kaydetme pencereleri rustyfiles ile açılır")),
+            Item::Dialogs => (L::FolderOpen, t!("Aç / Kaydet pencereleri"), t!("Diğer programların dosya açma ve kaydetme pencereleri Norvex Files ile açılır")),
             Item::Background => (L::Zap, t!("Arka planda çalış"), t!("Pencere kapanınca da hazır bekler; klasörler birkaç kat hızlı açılır")),
             Item::StartWithWindows => (L::Power, t!("Windows ile başlat"), t!("Oturum açılınca arka planda başlar")),
             Item::Admin => (
@@ -565,6 +567,7 @@ impl Item {
             return false;
         }
         match self {
+            Item::Dock => rf_settings::norvex::SHELL_PARTS,
             Item::Dialogs => n.has_dialog_dll || n.dialogs,
             Item::Admin => crate::admin_helper::OFFERED || n.admin,
             _ => true,
@@ -698,11 +701,14 @@ fn home_card(p: &Palette) -> Div {
 /// Home has this spot even after Quick setup was closed.
 pub(crate) fn invitation(p: &Palette, now_ms: i64, cx: &mut App) -> Option<AnyElement> {
     use crate::settings_view::button;
+    if !rf_settings::norvex::AUTHOR_LINKS {
+        return None;
+    }
     let s = cx.global::<Settings>();
     let facts = Facts {
         now_ms,
         busy: cx.global::<crate::status_center::OpsGlobal>().0.read(cx).running() > 0,
-        other_strip: crate::installer::star_due(s) || crate::installer::donate_due(s),
+        other_strip: rf_settings::norvex::AUTHOR_LINKS && (crate::installer::star_due(s) || crate::installer::donate_due(s)),
         ..Default::default()
     };
     let card = invitation_due(s, &facts)?;
@@ -711,15 +717,15 @@ pub(crate) fn invitation(p: &Palette, now_ms: i64, cx: &mut App) -> Option<AnyEl
         Invitation::Discord => (
             s.discord_shown_ms,
             L::Users,
-            t!("rustyfiles Discord sunucusu"),
+            t!("Norvex Files Discord sunucusu"),
             t!("Sorularını sor, fikirlerini paylaş ve yeni özellikleri ilk deneyenlerden ol."),
             t!("Discord'a katıl"),
         ),
         Invitation::Review => (
             s.review_shown_ms,
             L::Star,
-            if packaged { t!("rustyfiles'ı Microsoft Store'da değerlendir") } else { t!("rustyfiles'ı SourceForge'da değerlendir") },
-            t!("Deneyimini paylaşarak başkalarının da rustyfiles'ı keşfetmesine yardımcı olabilirsin."),
+            if packaged { t!("Norvex Files'ı Microsoft Store'da değerlendir") } else { t!("Norvex Files'ı SourceForge'da değerlendir") },
+            t!("Deneyimini paylaşarak başkalarının da Norvex Files'ı keşfetmesine yardımcı olabilirsin."),
             t!("Değerlendir"),
         ),
     };
@@ -825,7 +831,7 @@ pub fn quick_setup(p: &Palette, width: f32, cx: &App) -> AnyElement {
                 ),
         )
         .child(div().text_xs().text_color(p.text_secondary).child(t!(
-            "rustyfiles'tan en iyi şekilde yararlanmak için önerilenler. Hiçbiri siz açmadan açılmaz; hepsi Ayarlar'dan geri alınır."
+            "Norvex Files'tan en iyi şekilde yararlanmak için önerilenler. Hiçbiri siz açmadan açılmaz; hepsi Ayarlar'dan geri alınır."
         )))
         .child(grid)
         .into_any_element()
@@ -834,15 +840,15 @@ pub fn quick_setup(p: &Palette, width: f32, cx: &App) -> AnyElement {
 impl Tip {
     fn texts(self) -> (L, &'static str, &'static str) {
         match self {
-            Tip::FileManager => (L::AppWindow, t!("Win+E ve masaüstündeki klasörler hâlâ Explorer'ı açıyor. rustyfiles'ta açılsınlar mı?"), t!("Aç")),
+            Tip::FileManager => (L::AppWindow, t!("Win+E ve masaüstündeki klasörler hâlâ Explorer'ı açıyor. Norvex Files'ta açılsınlar mı?"), t!("Aç")),
             Tip::CatchExplorer => (
                 L::ExternalLink,
-                t!("Bazı programlar Explorer'ı kendileri açıyor. O pencereler de rustyfiles'ta açılsın mı?"),
+                t!("Bazı programlar Explorer'ı kendileri açıyor. O pencereler de Norvex Files'ta açılsın mı?"),
                 t!("Aç"),
             ),
             Tip::Archives => (
                 L::FileArchive,
-                t!("Arşivler çift tıklayınca da rustyfiles'ta açılabilir: Windows'un sayfasında rustyfiles'ı seçin."),
+                t!("Arşivler çift tıklayınca da Norvex Files'ta açılabilir: Windows'un sayfasında Norvex Files'ı seçin."),
                 t!("Seç"),
             ),
             Tip::Admin => (
@@ -850,10 +856,10 @@ impl Tip {
                 t!("Bu sabit diskte Disk kullanımı çok daha hızlı çıkabilir. Yönetici izni gereken özellikleri açarsanız Windows bir kez sorar."),
                 t!("Aç"),
             ),
-            Tip::Dock => (L::PanelBottom, t!("rustyfiles Dock'unu denemek ister misiniz? Görev çubuğunun yerine geçer, tek anahtarla kapanır."), t!("Dene")),
+            Tip::Dock => (L::PanelBottom, t!("Norvex Files Dock'unu denemek ister misiniz? Görev çubuğunun yerine geçer, tek anahtarla kapanır."), t!("Dene")),
             Tip::Background => (
                 L::Zap,
-                t!("Arka planda çalışma kapalı, bu yüzden rustyfiles her pencerede sıfırdan başlıyor. Açarsanız klasörler birkaç kat hızlı açılır."),
+                t!("Arka planda çalışma kapalı, bu yüzden Norvex Files her pencerede sıfırdan başlıyor. Açarsanız klasörler birkaç kat hızlı açılır."),
                 t!("Aç"),
             ),
         }
@@ -893,7 +899,7 @@ pub fn strip(p: &Palette, busy: bool, cx: &mut App) -> Option<AnyElement> {
         file_manager: crate::DEFAULT_FM.load(Relaxed),
         admin: crate::admin_helper::ON.load(Relaxed),
         busy,
-        other_strip: crate::installer::star_due(s) || crate::installer::donate_due(s),
+        other_strip: rf_settings::norvex::AUTHOR_LINKS && (crate::installer::star_due(s) || crate::installer::donate_due(s)),
     };
     let tip = due(s, &facts)?;
     let (icon, text, yes) = tip.texts();

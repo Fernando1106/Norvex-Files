@@ -7,6 +7,7 @@ extern crate rf_linux as rf_win;
 pub mod appearance;
 pub mod dock_parts;
 pub mod merge;
+pub mod norvex;
 pub mod quick_command;
 pub mod size_pref;
 
@@ -3313,7 +3314,11 @@ impl Settings {
             }
         };
         match Self::parse_lenient(text.trim_start_matches('\u{feff}')) {
-            Ok(s) => FileRead::Read(Box::new(s)),
+            // (a file brought over from rustyfiles may have the Dock on, which this edition does not run)
+            Ok(mut s) => {
+                s.dock_enabled &= norvex::SHELL_PARTS;
+                FileRead::Read(Box::new(s))
+            }
             Err(e) => {
                 // a typo while hand-editing must not cost the user every setting:
                 // keep the file aside, start with defaults
@@ -3634,7 +3639,7 @@ pub fn local_data_dir() -> Option<std::path::PathBuf> {
     if let Some(d) = rf_win::portable::data_dir() {
         return Some(d);
     }
-    dirs::data_local_dir().map(|d| d.join("rustyfiles"))
+    dirs::data_local_dir().map(|d| d.join("norvexfiles"))
 }
 
 /// `%APPDATA%\rustyfiles`, or `RUSTYFILES_CONFIG_DIR` when set (portable use, tests).
@@ -3646,5 +3651,5 @@ pub fn app_dir() -> Option<std::path::PathBuf> {
     if let Some(d) = rf_win::portable::data_dir() {
         return Some(d);
     }
-    dirs::config_dir().map(|d| d.join("rustyfiles"))
+    dirs::config_dir().map(|d| d.join("norvexfiles"))
 }

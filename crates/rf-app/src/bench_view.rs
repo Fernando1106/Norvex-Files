@@ -120,7 +120,7 @@ fn test_label(t: OpenTest) -> &'static str {
 
 /// The name of an app's row: rustyfiles is measured twice, from scratch and while its copy runs in the background.
 fn row_label(k: AppKind, shared: bool) -> String {
-    if k == AppKind::Rustyfiles && shared { t!("rustyfiles, arka planda").to_string() } else { app_label(k).to_string() }
+    if k == AppKind::Rustyfiles && shared { t!("Norvex Files, arka planda").to_string() } else { app_label(k).to_string() }
 }
 
 /// rustyfiles' median on `o`, measured the way `shared` says: started from scratch, or handed to its copy running in the background.
@@ -133,7 +133,7 @@ fn ours_like(o: &OpenResults, shared: bool) -> Option<f64> {
 
 fn app_label(k: AppKind) -> &'static str {
     match k {
-        AppKind::Rustyfiles => "rustyfiles",
+        AppKind::Rustyfiles => "Norvex Files",
         AppKind::Explorer => t!("Dosya Gezgini"),
         AppKind::Files => "Files",
         AppKind::FilePilot => "File Pilot",
@@ -418,7 +418,7 @@ pub(crate) fn short_link(r: &Results) -> String {
     let prefix = format!("{SITE}/r/");
     let got = agent
         .post(format!("{SITE}/api/r"))
-        .header("User-Agent", format!("rustyfiles/{}", crate::installer::version()))
+        .header("User-Agent", format!("norvexfiles/{}", crate::installer::version()))
         .content_type("application/json")
         .send(&body[..])
         .ok()
@@ -449,7 +449,7 @@ fn with_link(cx: &mut App, f: impl FnOnce(&Results, &str, &mut App) + 'static) {
 }
 
 fn summary_text(r: &Results, link: &str) -> String {
-    let mut lines = vec![format!("rustyfiles · {}", machine_line(&r.machine))];
+    let mut lines = vec![format!("Norvex Files · {}", machine_line(&r.machine))];
     for o in &r.open {
         if !matches!(o.test, OpenTest::Files100k | OpenTest::Start) {
             continue;
@@ -468,7 +468,7 @@ fn summary_text(r: &Results, link: &str) -> String {
     let any_shared = r.open.iter().filter(|o| matches!(o.test, OpenTest::Files100k | OpenTest::Start)).any(|o| o.apps.iter().any(|a| a.median().is_some_and(|m| m.shared)));
     if let Some(v) = &r.engines.copy_small {
         if let (Some(a), Some(b)) = (v.ours_ms, v.windows_ms) {
-            lines.push(format!("{}: rustyfiles {} · Windows {}", t!("10.000 küçük dosya kopyalama"), ms(a), ms(b)));
+            lines.push(format!("{}: Norvex Files {} · Windows {}", t!("10.000 küçük dosya kopyalama"), ms(a), ms(b)));
         }
     }
     if any_shared {
@@ -482,10 +482,10 @@ fn summary_text(r: &Results, link: &str) -> String {
 /// The short line for X / WhatsApp / Reddit titles.
 fn headline(r: &Results) -> String {
     match speedup(r, OpenTest::Files100k, AppKind::Explorer) {
-        Some((ours, theirs)) => t!("rustyfiles bilgisayarımda 100.000 dosyalık klasörü {ours} sürede açtı, Dosya Gezgini {theirs}.")
+        Some((ours, theirs)) => t!("Norvex Files bilgisayarımda 100.000 dosyalık klasörü {ours} sürede açtı, Dosya Gezgini {theirs}.")
             .replace("{ours}", &ms(ours))
             .replace("{theirs}", &ms(theirs)),
-        None => t!("rustyfiles: Windows için hızlı, ücretsiz ve açık kaynak dosya yöneticisi.").to_string(),
+        None => t!("Norvex Files: Windows için hızlı, ücretsiz ve açık kaynak dosya yöneticisi.").to_string(),
     }
 }
 
@@ -647,7 +647,7 @@ fn card_svg(r: &Results) -> String {
         if let Some(v) = v
             && let (Some(a), Some(b)) = (v.ours_ms, v.windows_ms)
         {
-            cells.push(Cell { big: times(b, a), word: t!("daha hızlı"), what: what.to_string(), times: format!("rustyfiles {} · Windows {}", ms(a), ms(b)) });
+            cells.push(Cell { big: times(b, a), word: t!("daha hızlı"), what: what.to_string(), times: format!("Norvex Files {} · Windows {}", ms(a), ms(b)) });
         }
     }
     // the memory with that folder open, when it is less than File Explorer's (Task Manager's figure)
@@ -698,7 +698,7 @@ fn card_svg(r: &Results) -> String {
     // the footer
     let shared_note = if keep.iter().any(|x| x.2) { format!(" · * {}", t!("uygulama zaten çalışıyordu (sıfırdan açılış değil)")) } else { String::new() };
     s.push_str(&format!(
-        r##"<text x="{m}" y="{}" {HEAD} font-size="20" fill="{EMBER}">rustyfiles.com</text><text x="{}" y="{}" {BODY} font-size="14" fill="{FAINT}" text-anchor="end">{}{}</text></svg>"##,
+        r##"<text x="{m}" y="{}" {HEAD} font-size="20" fill="{EMBER}">Norvex Files</text><text x="{}" y="{}" {BODY} font-size="14" fill="{FAINT}" text-anchor="end">{}{}</text></svg>"##,
         h - 34.0,
         w - m,
         h - 34.0,
@@ -752,7 +752,7 @@ fn copy_picture(window: &Window, cx: &mut App) {
         let _ = cx.update(|cx| match pic {
             Ok(pic) => {
                 // also kept as a file next to the results, for attaching
-                let path = crate::bench::bench_dir().join("rustyfiles-speed-test.png");
+                let path = crate::bench::bench_dir().join("norvexfiles-speed-test.png");
                 let _ = std::fs::write(&path, &pic.png);
                 #[cfg(windows)]
                 let ok = owner.is_some_and(|h| rf_win::clipboard::set_image(windows::Win32::Foundation::HWND(h as *mut _), pic.width, pic.height, &pic.rgba, &pic.png).is_ok());
@@ -776,7 +776,7 @@ fn save_picture(cx: &mut App) {
     std::thread::spawn(move || {
         let Ok(pic) = rf_win::bench::render_card(&svg, 1.0, crate::brand::FONTS) else { return };
         let dir = rf_win::known::KnownFolder::Downloads.path().unwrap_or_else(std::env::temp_dir);
-        let path = rf_win::fileops::unique_name(&dir, "rustyfiles speed test", ".png");
+        let path = rf_win::fileops::unique_name(&dir, "Norvex Files speed test", ".png");
         if std::fs::write(&path, &pic.png).is_ok() {
             let _ = rf_win::shell::open(&path);
         }
@@ -823,7 +823,7 @@ pub fn page(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
 
     // intro: what it does, on which machine, with which apps
     let machine = st.machine.as_ref().map(machine_line).unwrap_or_default();
-    let mut chips = h_flex().gap_2().flex_wrap().child(chip(p, "bench-app-rf", "rustyfiles", true, true, |_| {}));
+    let mut chips = h_flex().gap_2().flex_wrap().child(chip(p, "bench-app-rf", "Norvex Files", true, true, |_| {}));
     let installed: Vec<AppKind> = st.detected.iter().map(|a| a.kind).collect();
     for kind in [AppKind::Explorer, AppKind::Files, AppKind::FilePilot, AppKind::Arke, AppKind::ExplorerPlusPlus, AppKind::DoubleCommander, AppKind::Sigma] {
         let here = installed.contains(&kind);
@@ -904,7 +904,7 @@ pub fn page(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
                 .bg(p.hover)
                 .child(Icon::new(L::Zap).size(icon::MD).text_color(p.accent))
                 .child(div().flex_1().min_w_0().text_sm().text_color(p.text).child(t!(
-                    "Arka planda çalışma sizde kapalı, bu yüzden rustyfiles'ınız klasörleri bu testteki \"rustyfiles, arka planda\" satırından yavaş açıyor. Açarsanız o hızda açar."
+                    "Arka planda çalışma sizde kapalı, bu yüzden Norvex Files'ınız klasörleri bu testteki \"Norvex Files, arka planda\" satırından yavaş açıyor. Açarsanız o hızda açar."
                 )))
                 .child(crate::settings_view::button("bench-background-on", p, t!("Aç"), |_, cx| {
                     crate::settings::update(cx, |s| s.run_in_background = true)
@@ -918,7 +918,9 @@ pub fn page(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
     }
     let star_asked = cx.global::<Settings>().star_asked;
     if !star_asked {
-        out.push(star_card(p, &r));
+        if rf_settings::norvex::AUTHOR_LINKS {
+            out.push(star_card(p, &r));
+        }
     }
     out.push(share_card(p, note_text));
     out.push(
@@ -1104,7 +1106,7 @@ fn engines_card(p: &Palette, r: &Results) -> Option<AnyElement> {
         let mb = |m: f64| format!("+{m:.0} MB");
         let mut parts = Vec::new();
         if let Some(c) = ours.0 {
-            let mut s = format!("{}: rustyfiles {}", t!("işlemci süresi"), ms(c));
+            let mut s = format!("{}: Norvex Files {}", t!("işlemci süresi"), ms(c));
             if let Some((Some(tc), _, name)) = theirs {
                 s.push_str(&format!(" · {name} {}", ms(tc)));
             }
@@ -1124,7 +1126,7 @@ fn engines_card(p: &Palette, r: &Results) -> Option<AnyElement> {
         let usage = cost((v.ours_cpu_ms, v.ours_mb), Some((v.windows_cpu_ms, v.windows_mb, windows_name)));
         let (Some(a), Some(b)) = (v.ours_ms, v.windows_ms) else {
             if let Some(a) = v.ours_ms {
-                rows.push((label.to_string(), format!("rustyfiles {}", ms(a)), String::new(), usage));
+                rows.push((label.to_string(), format!("Norvex Files {}", ms(a)), String::new(), usage));
             }
             return;
         };
@@ -1136,7 +1138,7 @@ fn engines_card(p: &Palette, r: &Results) -> Option<AnyElement> {
         } else {
             t!("{x} daha yavaş").replace("{x}", &times(a, b))
         };
-        rows.push((label.to_string(), format!("rustyfiles {} · {windows_name} {}", ms(a), ms(b)), verdict, usage));
+        rows.push((label.to_string(), format!("Norvex Files {} · {windows_name} {}", ms(a), ms(b)), verdict, usage));
     };
     versus(t!("Kopyalama: 10.000 küçük dosya"), &e.copy_small, "Windows");
     versus(t!("Kopyalama: 1 GB'lık tek dosya"), &e.copy_big, "Windows");
@@ -1177,7 +1179,7 @@ fn engines_card(p: &Palette, r: &Results) -> Option<AnyElement> {
     }
     Some(
         shell(p)
-            .child(h_flex().px_4().pt_4().pb_1().child(div().font_weight(FontWeight::SEMIBOLD).child(t!("rustyfiles motorları ve Windows"))))
+            .child(h_flex().px_4().pt_4().pb_1().child(div().font_weight(FontWeight::SEMIBOLD).child(t!("Norvex Files motorları ve Windows"))))
             .child(list)
             .into_any_element(),
     )
@@ -1186,7 +1188,7 @@ fn engines_card(p: &Palette, r: &Results) -> Option<AnyElement> {
 fn star_card(p: &Palette, r: &Results) -> AnyElement {
     let line = match speedup(r, OpenTest::Files100k, AppKind::Explorer) {
         Some((ours, theirs)) if theirs > ours => {
-            t!("rustyfiles bu bilgisayarda büyük klasörü Dosya Gezgini'nden {x} hızlı açtı.").replace("{x}", &times(theirs, ours))
+            t!("Norvex Files bu bilgisayarda büyük klasörü Dosya Gezgini'nden {x} hızlı açtı.").replace("{x}", &times(theirs, ours))
         }
         _ => t!("Test bitti.").to_string(),
     };
@@ -1204,7 +1206,7 @@ fn star_card(p: &Palette, r: &Results) -> AnyElement {
                         .min_w_0()
                         .child(div().font_weight(FontWeight::SEMIBOLD).child(line))
                         .child(div().text_sm().text_color(p.text_secondary).child(t!(
-                            "rustyfiles ücretsiz ve tek kişinin emeği. Beğendiysen GitHub'da bir yıldız ver: başkalarının da bulmasına yardım eder."
+                            "Norvex Files ücretsiz ve tek kişinin emeği. Beğendiysen GitHub'da bir yıldız ver: başkalarının da bulmasına yardım eder."
                         ))),
                 ),
         )
@@ -1250,7 +1252,9 @@ fn share_card(p: &Palette, note_text: Option<String>) -> AnyElement {
                 .child(button("bench-copy-card", p, L::Image, t!("Kartı kopyala"), true, |w, cx| copy_picture(w, cx)))
                 .child(button("bench-save-card", p, L::Download, t!("Kartı kaydet"), false, |_, cx| save_picture(cx)))
                 .child(button("bench-copy-text", p, L::Copy, t!("Metni kopyala"), false, |w, cx| copy_text(w, cx)))
-                .child(button("bench-copy-link", p, L::Link, t!("Bağlantıyı kopyala"), false, |_, cx| {
+                // (these make a result page on the original's site)
+                .when(rf_settings::norvex::AUTHOR_LINKS, |d| {
+                    d.child(button("bench-copy-link", p, L::Link, t!("Bağlantıyı kopyala"), false, |_, cx| {
                     with_link(cx, |_, link, cx| {
                         cx.write_to_clipboard(ClipboardItem::new_string(link.to_string()));
                         note(t!("Bağlantı kopyalandı"), cx);
@@ -1259,7 +1263,8 @@ fn share_card(p: &Palette, note_text: Option<String>) -> AnyElement {
                 .child(social("bench-x", "X", |r, l| format!("https://twitter.com/intent/tweet?text={}&url={}", enc(&headline(r)), enc(l))))
                 .child(social("bench-wa", "WhatsApp", |r, l| format!("https://wa.me/?text={}", enc(&format!("{} {}", headline(r), l)))))
                 .child(social("bench-reddit", "Reddit", |r, l| format!("https://www.reddit.com/submit?url={}&title={}", enc(l), enc(&headline(r)))))
-                .child(social("bench-li", "LinkedIn", |_, l| format!("https://www.linkedin.com/sharing/share-offsite/?url={}", enc(l)))),
+                .child(social("bench-li", "LinkedIn", |_, l| format!("https://www.linkedin.com/sharing/share-offsite/?url={}", enc(l))))
+                }),
         )
         .into_any_element()
 }
@@ -1294,7 +1299,7 @@ mod tests {
         assert!(hot.runs.iter().all(|m| m.shared) && !hot.runs.is_empty(), "every background run handed over to the copy");
         let pid = hot.runs[0].pid;
         std::thread::sleep(std::time::Duration::from_millis(500));
-        assert!(std::process::Command::new("tasklist").args(["/FI", &format!("PID eq {pid}"), "/NH"]).output().map(|o| !String::from_utf8_lossy(&o.stdout).contains("rustyfiles")).unwrap(), "the background copy was ended");
+        assert!(std::process::Command::new("tasklist").args(["/FI", &format!("PID eq {pid}"), "/NH"]).output().map(|o| !String::from_utf8_lossy(&o.stdout).contains("norvexfiles")).unwrap(), "the background copy was ended");
         let pic = rf_win::bench::render_card(&super::card_svg(&r), 1.0, crate::brand::FONTS).unwrap();
         std::fs::write(std::env::temp_dir().join("rf-bench-card-background.png"), &pic.png).unwrap();
     }

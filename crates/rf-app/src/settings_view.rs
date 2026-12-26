@@ -212,7 +212,7 @@ fn desc_short(text: &str, at: usize) -> String {
 /// The settings whose description is a warning that must stay whole (what the switch does to Windows' sign-in or asks the
 /// administrator for).
 fn never_cut(title: &str) -> bool {
-    [t!("Yönetici izni gereken özellikler"), t!("Windows kabuğu olarak rustyfiles (deneysel)")].contains(&title)
+    [t!("Yönetici izni gereken özellikler"), t!("Windows kabuğu olarak Norvex Files (deneysel)")].contains(&title)
 }
 
 /// The inline link is part of the same selectable string as the path or
@@ -409,10 +409,10 @@ const SEARCH_WORDS: &[(&str, &str)] = &[
     ("Başka yerden açılan klasörler", "new tab new window separate windows open folder tabs explorer win+e double click desktop yeni sekme yeni pencere ayrı pencere klasör aç sekmeler masaüstü"),
     ("Varsayılan dosya yöneticisi olarak ayarla", "default file explorer win+e replace explorer open folders varsayılan dosya gezgini explorer yerine"),
     ("Explorer'da açılan klasör pencereleri", "file explorer windows replace explorer catch dosya gezgini explorer yerine"),
-    ("Windows kabuğu olarak rustyfiles (deneysel)", "shell explorer.exe replace explorer desktop taskbar start menu kabuk masaüstü görev çubuğu başlat"),
+    ("Windows kabuğu olarak Norvex Files (deneysel)", "shell explorer.exe replace explorer desktop taskbar start menu kabuk masaüstü görev çubuğu başlat"),
     ("Pencere kapatılınca arka planda çalışmaya devam et", "background tray fast start win+e speed arka plan tepsi hızlı açılış"),
-    ("Windows başladığında rustyfiles'ı aç", "startup autostart boot sign in başlangıç otomatik başlat açılış"),
-    ("Oturum açıldığında rustyfiles'ı aç", "startup autostart boot sign in login başlangıç otomatik başlat açılış"),
+    ("Windows başladığında Norvex Files'ı aç", "startup autostart boot sign in başlangıç otomatik başlat açılış"),
+    ("Oturum açıldığında Norvex Files'ı aç", "startup autostart boot sign in login başlangıç otomatik başlat açılış"),
     ("Güncellemeden sonra yenilikleri göster", "whats new changelog release notes update tab page yenilikler sürüm notları güncelleme sekme"),
     ("Masaüstüne kar yağsın", "snow falling desktop wallpaper new year christmas winter flakes kar masaüstü yılbaşı снег рабочий стол новый год снежинки"),
     ("Kar tanesi sayısı", "snow flakes amount density many thick kar yoğunluk снег снежинки количество густота плотность"),
@@ -610,7 +610,7 @@ fn build_page(page: Page, p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyEle
 }
 
 /// The message a second launch with `--settings=<page>` sends to the running copy: this, then the page's name.
-pub const OPEN_PAGE_PREFIX: &str = "rustyfiles-settings-page:";
+pub const OPEN_PAGE_PREFIX: &str = "norvexfiles-settings-page:";
 
 /// The page `--settings=<name>` asks for (an unknown name: DirectLook's, what the argument was first made for).
 pub fn page_from_arg(name: &str) -> Page {
@@ -1669,7 +1669,7 @@ fn confirm_reset(sub: Sub, window: &mut Window, cx: &mut App) {
                 t!("Şunlar varsayılanlarına dönecek:"),
                 count
             ),
-            t!("Diğer sayfaların ayarları, diliniz, etiketleriniz, sık kullanılanlarınız ve sekmeleriniz aynen kalır. Birkaç ayar ancak yeniden başlatılınca etkili olur; rustyfiles bunu sorar.")
+            t!("Diğer sayfaların ayarları, diliniz, etiketleriniz, sık kullanılanlarınız ve sekmeleriniz aynen kalır. Birkaç ayar ancak yeniden başlatılınca etkili olur; Norvex Files bunu sorar.")
         )
     };
     crate::prompt::show(
@@ -1705,7 +1705,7 @@ fn confirm_reset_all(window: &mut Window, cx: &mut App) {
         format!(
             "{}\n\n{}",
             format!("{} {}.", t!("Bütün ayarlar varsayılanlarına dönecek:"), count),
-            t!("Diliniz, etiketleriniz, sık kullanılanlarınız ve sekmeleriniz kalır. Birkaç ayar ancak yeniden başlatılınca etkili olur; rustyfiles bunu sorar.")
+            t!("Diliniz, etiketleriniz, sık kullanılanlarınız ve sekmeleriniz kalır. Birkaç ayar ancak yeniden başlatılınca etkili olur; Norvex Files bunu sorar.")
         )
     };
     crate::prompt::show(
@@ -1962,7 +1962,7 @@ fn shell_off(guard: &std::path::Path) {
 
 /// Warning appended to the shell-mode confirmation when `ShellAppRuntime.exe` is missing (Windows 10).
 fn shell_prompt_body(has_runtime: bool) -> String {
-    let mut body = t!("Bir sonraki oturum açışında Explorer başlamaz; masaüstü, görev çubuğu ve Başlat rustyfiles'tan gelir. Deneysel: bazı Windows parçaları (bildirimler, bazı uygulamaların açılışı) eksik kalabilir. Geri dönmek için bu anahtarı kapatıp oturumu yeniden açın; oturum açarken Shift basılı tutmak da o seferlik Explorer'ı açar.").to_string();
+    let mut body = t!("Bir sonraki oturum açışında Explorer başlamaz; masaüstü, görev çubuğu ve Başlat Norvex Files'tan gelir. Deneysel: bazı Windows parçaları (bildirimler, bazı uygulamaların açılışı) eksik kalabilir. Geri dönmek için bu anahtarı kapatıp oturumu yeniden açın; oturum açarken Shift basılı tutmak da o seferlik Explorer'ı açar.").to_string();
     // (said on its own: people expected Explorer to close at once and did not know a sign-out is what makes the switch)
     body.push_str("\n\n");
     body.push_str(t!("Şimdi bir şey değişmez: Explorer siz oturumu kapatana kadar çalışmaya devam eder. Geçmek için oturumu kapatıp yeniden açın ya da bilgisayarı yeniden başlatın."));
@@ -1978,7 +1978,7 @@ fn ask_shell_on(guard: std::path::PathBuf, window: &mut Window, cx: &mut App, th
     #[cfg(windows)]
     let handle = window.window_handle();
     let rx = crate::prompt::pick_rich(
-        t!("rustyfiles Windows kabuğu olsun mu?"),
+        t!("Norvex Files Windows kabuğu olsun mu?"),
         shell_prompt_body(rf_win::shell_switch::has_shell_app_runtime()),
         None,
         vec![(t!("Evet, aç").into(), crate::prompt::Kind::Primary), (t!("İptal").into(), crate::prompt::Kind::Normal)],
@@ -2004,7 +2004,7 @@ fn ask_shell_on(guard: std::path::PathBuf, window: &mut Window, cx: &mut App, th
                 let ask = cx.update_window(handle, |_, window, cx| {
                     crate::prompt::pick_rich(
                         t!("Oturumu şimdi kapatalım mı?"),
-                        t!("rustyfiles, oturumu kapatıp yeniden açtığınızda Windows kabuğu olur. Önce açık işlerinizi kaydedin.").to_string(),
+                        t!("Norvex Files, oturumu kapatıp yeniden açtığınızda Windows kabuğu olur. Önce açık işlerinizi kaydedin.").to_string(),
                         None,
                         vec![(t!("Oturumu kapat").into(), crate::prompt::Kind::Primary), (t!("Sonra").into(), crate::prompt::Kind::Normal)],
                         window,
@@ -2051,8 +2051,8 @@ fn reuse_window_card(p: &Palette, s: &Settings) -> AnyElement {
     card(
         p,
         L::AppWindow,
-        t!("rustyfiles'ı yeniden başlatmak açık pencereyi öne getirsin"),
-        Some(t!("Başlat menüsünden, bir kısayoldan ya da rustyfiles.exe ile klasör vermeden yeniden açınca, açık pencere (küçültülmüşse geri yüklenerek) öne gelir ve yeni sekme eklenmez. Yeni pencere Ctrl+N ile ya da menüden açılır.")),
+        t!("Norvex Files'ı yeniden başlatmak açık pencereyi öne getirsin"),
+        Some(t!("Başlat menüsünden, bir kısayoldan ya da norvexfiles.exe ile klasör vermeden yeniden açınca, açık pencere (küçültülmüşse geri yüklenerek) öne gelir ve yeni sekme eklenmez. Yeni pencere Ctrl+N ile ya da menüden açılır.")),
         sw("reuse-window", p, s.reuse_window_on_launch, |s, v| s.reuse_window_on_launch = v),
     )
 }
@@ -2081,10 +2081,13 @@ fn run_mode_card(p: &Palette, s: &Settings) -> AnyElement {
     );
     let now = crate::run_mode::mode_of(&facts);
     let desc = match now {
-        Some(Mode::Beside) => t!("rustyfiles bir uygulama gibi açılır; klasörler, Win+E ve Windows'un görev çubuğu Explorer'da kalır."),
-        Some(Mode::Instead) => t!("Klasörler ve Win+E rustyfiles'ta açılır; Windows'un görev çubuğu ve masaüstü kalır. rustyfiles Windows'la başlar ve arka planda bekler."),
-        Some(Mode::WithDock) => t!("Klasörler ve Win+E rustyfiles'ta açılır; Windows'un görev çubuğu yerine rustyfiles'ın Dock'u, Başlat'ı ve masaüstü gelir. Explorer arkada çalışmaya devam eder."),
-        Some(Mode::Shell) => t!("Oturum açınca Explorer hiç başlamaz; masaüstü, Dock, Başlat ve klasörler rustyfiles'tan gelir."),
+        Some(Mode::Beside) => t!("Norvex Files bir uygulama gibi açılır; klasörler, Win+E ve Windows'un görev çubuğu Explorer'da kalır."),
+        Some(Mode::Instead) => t!("Klasörler ve Win+E Norvex Files'ta açılır; Windows'un görev çubuğu ve masaüstü kalır. Norvex Files Windows'la başlar ve arka planda bekler."),
+        Some(Mode::WithDock) => t!("Klasörler ve Win+E Norvex Files'ta açılır; Windows'un görev çubuğu yerine Norvex Files'ın Dock'u, Başlat'ı ve masaüstü gelir. Explorer arkada çalışmaya devam eder."),
+        Some(Mode::Shell) => t!("Oturum açınca Explorer hiç başlamaz; masaüstü, Dock, Başlat ve klasörler Norvex Files'tan gelir."),
+        None if !rf_settings::norvex::SHELL_PARTS => {
+            crate::i18n::tx("Anahtarlarınız bu modlardan birine uymuyor. Bir mod seçmek onları birlikte değiştirir.", "Your switches match neither of these. Picking one sets them together.")
+        }
         None => t!("Anahtarlarınız (Başlangıç ve Dock ve kabuk sayfalarında) bu modlardan birine uymuyor. Bir mod seçmek onları birlikte değiştirir."),
     };
     // one box per mode, side by side (wrapping on a narrow window); "Custom" is a box of its own, shown only while the switches make
@@ -2113,10 +2116,10 @@ fn run_mode_card(p: &Palette, s: &Settings) -> AnyElement {
             )
     };
     let mut tiles: Vec<AnyElement> = Vec::new();
-    for m in Mode::ALL.into_iter().filter(|m| *m != Mode::Shell || guard.is_some()) {
+    for m in Mode::ALL.into_iter().filter(|m| if rf_settings::norvex::SHELL_PARTS { *m != Mode::Shell || guard.is_some() } else { matches!(m, Mode::Beside | Mode::Instead) }) {
         let (id, icon, line) = match m {
             Mode::Beside => ("run-mode-beside", L::AppWindow, t!("Yalnızca uygulama")),
-            Mode::Instead => ("run-mode-instead", L::FolderOpen, t!("Klasörler ve Win+E rustyfiles'ta")),
+            Mode::Instead => ("run-mode-instead", L::FolderOpen, t!("Klasörler ve Win+E Norvex Files'ta")),
             Mode::WithDock => ("run-mode-dock", L::PanelBottom, t!("Ayrıca Dock, Başlat ve masaüstü")),
             Mode::Shell => ("run-mode-shell", L::Monitor, t!("Explorer hiç başlamaz")),
         };
@@ -2137,7 +2140,7 @@ fn run_mode_card(p: &Palette, s: &Settings) -> AnyElement {
         tiles.push(tile("run-mode-custom", L::SlidersHorizontal, t!("Özel"), t!("Anahtarlar bir moda uymuyor"), true).into_any_element());
     }
     shell(p)
-        .child(card_body(p, L::AppWindow, t!("rustyfiles nasıl çalışsın").into(), Some(desc.into()), None))
+        .child(card_body(p, L::AppWindow, t!("Norvex Files nasıl çalışsın").into(), Some(desc.into()), None))
         // (equal columns, so the boxes line up: two of them a row for the four modes, three when "Custom" is a fifth)
         .child(div().grid().grid_cols(if tiles.len() > 4 { 3 } else { 2 }).gap_2().px_4().pb_4().children(tiles))
         .into_any_element()
@@ -2180,7 +2183,7 @@ fn choose_run_mode(to: crate::run_mode::Mode, now: crate::run_mode::Facts, guard
     }
     if plan.dock_kept_for_now {
         crate::prompt::notice(
-            t!("rustyfiles nasıl çalışsın"),
+            t!("Norvex Files nasıl çalışsın"),
             t!("Bir sonraki oturum açışında Explorer geri gelir. O zamana kadar Dock açık kalır, çünkü şu an Explorer çalışmıyor ve Dock olmadan görev çubuğu olmazdı; sonra Dock ve kabuk sayfasından kapatabilirsiniz.").to_string(),
             window,
             cx,
@@ -2297,7 +2300,7 @@ fn general(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         p,
         L::Wand,
         t!("Hızlı kurulum"),
-        Some(t!("Ana Sayfa'nın başında, rustyfiles'tan en iyi şekilde yararlanmak için önerilenler")),
+        Some(t!("Ana Sayfa'nın başında, Norvex Files'tan en iyi şekilde yararlanmak için önerilenler")),
         button("quick-setup", p, t!("Ana Sayfa'da göster"), |_, cx| settings::update(cx, |s| s.quick_setup_closed = false)),
     ));
     v.push(card(
@@ -2635,7 +2638,7 @@ fn general(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         p,
         L::Menu,
         t!("Her zaman klasik Windows menüsü"),
-        Some(t!("Sağ tık, rustyfiles'ın menüsü yerine Windows'un klasik menüsünü açar")),
+        Some(t!("Sağ tık, Norvex Files'ın menüsü yerine Windows'un klasik menüsünü açar")),
         sw("always-classic", p, s.menu.always_classic, |s, v| s.menu.always_classic = v),
     ));
     // (Shift+right-click opened the classic menu until issue 833; kept as a choice, off)
@@ -2643,14 +2646,14 @@ fn general(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         p,
         L::Menu,
         t!("Shift+sağ tık Windows'un klasik menüsünü açsın"),
-        Some(t!("Kapalıyken Shift+sağ tık rustyfiles'ın menüsünü bütün komutlarıyla açar.")),
+        Some(t!("Kapalıyken Shift+sağ tık Norvex Files'ın menüsünü bütün komutlarıyla açar.")),
         sw("shift-classic", p, s.menu.shift_classic, |s, v| s.menu.shift_classic = v),
     ));
     v.push(card(
         p,
         L::Clock,
-        t!("Son kullanılanlarda rustyfiles menüsü"),
-        Some(t!("Giriş sayfasındaki son kullanılan öğelere sağ tıklayınca Windows'un menüsü yerine rustyfiles'ın menüsü açılır")),
+        t!("Son kullanılanlarda Norvex Files menüsü"),
+        Some(t!("Giriş sayfasındaki son kullanılan öğelere sağ tıklayınca Windows'un menüsü yerine Norvex Files'ın menüsü açılır")),
         sw("home-recent-menu", p, s.menu.home_recent_own_menu, |s, v| s.menu.home_recent_own_menu = v),
     ));
     v.push(card(
@@ -2678,15 +2681,15 @@ fn general(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     v.push(card(
         p,
         L::ClipboardPaste,
-        t!("Win+V ile rustyfiles pano geçmişini aç"),
-        Some(t!("rustyfiles çalışırken kopyaladıklarınızı yalnızca bellekte tutar. Kapatınca geçmiş silinir. rustyfiles kabuğunda Windows tuşunun Başlat’ı açması gerekir.")),
+        t!("Win+V ile Norvex Files pano geçmişini aç"),
+        Some(t!("Norvex Files çalışırken kopyaladıklarınızı yalnızca bellekte tutar. Kapatınca geçmiş silinir. Norvex Files kabuğunda Windows tuşunun Başlat’ı açması gerekir.")),
         sw("clipboard-history", p, s.shell_clip_panel, |s, v| s.shell_clip_panel = v),
     ));
     v.push(card(
         p,
         L::Keyboard,
-        t!("Win+. ile rustyfiles emoji panelini aç"),
-        Some(t!("rustyfiles çalışırken Dosya Gezgini ile birlikte de kullanabilirsiniz. Pano geçmişini açmaz.")),
+        t!("Win+. ile Norvex Files emoji panelini aç"),
+        Some(t!("Norvex Files çalışırken Dosya Gezgini ile birlikte de kullanabilirsiniz. Pano geçmişini açmaz.")),
         sw("emoji-panel", p, s.emoji_panel, |s, v| s.emoji_panel = v),
     ));
     v.push(card(
@@ -3025,7 +3028,7 @@ fn hidden_commands_card(p: &Palette, s: &Settings) -> AnyElement {
         p,
         L::EyeOff,
         t!("Gizlenen komutlar"),
-        Some(t!("Bir komuta tıklayınca sağ tık menüsünde gösterilmez; yeniden tıklayınca yine gösterilir. Burada rustyfiles açıldığından beri menülerde görülen komutlar ve gizlenenler var.")),
+        Some(t!("Bir komuta tıklayınca sağ tık menüsünde gösterilmez; yeniden tıklayınca yine gösterilir. Burada Norvex Files açıldığından beri menülerde görülen komutlar ve gizlenenler var.")),
         row.into_any_element(),
     )
 }
@@ -3193,7 +3196,7 @@ fn backdrop_card(p: &Palette, s: &Settings) -> AnyElement {
         // permission) they are not, and the line would be untrue. Before the engine has chosen (no window has glass yet) the mode is
         // Off and the line is left out; the page is drawn again once the glass is on the window.
         if rf_win::glass::capture_mode() == rf_win::glass::CaptureMode::Affinity {
-            notes.push(t!("Bu Windows sürümünde ya da ekran görüntüsü kenarlığı izni kapalıyken rustyfiles pencereleri ekran görüntülerinde, kayıtlarda ve ekran paylaşımında görünmez.").to_string());
+            notes.push(t!("Bu Windows sürümünde ya da ekran görüntüsü kenarlığı izni kapalıyken Norvex Files pencereleri ekran görüntülerinde, kayıtlarda ve ekran paylaşımında görünmez.").to_string());
         }
         if let Some(why) = crate::glass::failure() {
             notes.push(t!("Cam başlatılamadı: {reason}. Akrilik kullanılıyor.").replace("{reason}", &why));
@@ -4044,7 +4047,7 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             p,
             L::Image,
             t!("Uygulama simgesi"),
-            Some(t!("Başlat menüsündeki, masaüstündeki ve görev çubuğuna sabitlenmiş rustyfiles kısayollarının simgesi. Güncellemelerden sonra da kalır.")),
+            Some(t!("Başlat menüsündeki, masaüstündeki ve görev çubuğuna sabitlenmiş Norvex Files kısayollarının simgesi. Güncellemelerden sonra da kalır.")),
             h_flex()
                 .gap_2()
                 .child(button("app-icon-pick", p, t!("Seç…"), |window, cx| crate::app_icon::pick(window, cx)))
@@ -5092,7 +5095,7 @@ fn files(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         p,
         L::Image,
         t!("Yüklenirken Windows simgeleri"),
-        Some(t!("Bir öğenin kendi resmi gelene kadar ve önizleme bölmesinde, rustyfiles'ın simgeleri yerine Windows'un o türün simgesi gösterilir (klasörün, dosya türünün, kişiselleştirilmiş simgenin)")),
+        Some(t!("Bir öğenin kendi resmi gelene kadar ve önizleme bölmesinde, Norvex Files'ın simgeleri yerine Windows'un o türün simgesi gösterilir (klasörün, dosya türünün, kişiselleştirilmiş simgenin)")),
         Some(dropdown("win-icons", p, s.windows_placeholder_icons, placeholder_choices(), |s, v| s.windows_placeholder_icons = v)),
         move || {
             vec![sub(
@@ -6310,7 +6313,7 @@ fn look(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         p,
         L::Eye,
         t!("DirectLook'u kullan"),
-        Some(t!("Boşluk ile önizleme. Ayrı bir program olarak çalışır: rustyfiles'ı yavaşlatmaz, biri kapanınca öteki etkilenmez.")),
+        Some(t!("Boşluk ile önizleme. Ayrı bir program olarak çalışır: Norvex Files'ı yavaşlatmaz, biri kapanınca öteki etkilenmez.")),
         switch("dl-enabled", p, enabled, move |_, cx| {
             settings::update(cx, |s| s.directlook_enabled = !enabled);
             if enabled {
@@ -6391,13 +6394,13 @@ fn look(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         p,
         L::Monitor,
         t!("Explorer ve masaüstünde de Boşluk ile önizle"),
-        Some(t!("DirectLook arka planda çalışır ve Windows başladığında açılır (bildirim alanında simge); rustyfiles kapalıyken de")),
+        Some(t!("DirectLook arka planda çalışır ve Windows başladığında açılır (bildirim alanında simge); Norvex Files kapalıyken de")),
         switch("look-wide", p, l.look_system_wide, {
             let on = l.look_system_wide;
             move |_, cx| {
                 look_update(cx, |s| s.look_system_wide = !on);
                 if let Some((exe, args)) = crate::look::ipc::start_with_windows_command() {
-                    if let Err(e) = rf_win::dialogs::set_start_with_windows_as("DirectLook", &exe, &args, !on) {
+                    if let Err(e) = rf_win::dialogs::set_start_with_windows_as("Norvex DirectLook", &exe, &args, !on) {
                         log::warn!("DirectLook start with Windows: {e}");
                     }
                 }
@@ -6444,7 +6447,7 @@ fn look(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             p,
             L::AppWindow,
             t!("Bildirim alanında DirectLook simgesi"),
-            Some(t!("rustyfiles arka planda çalışırken gösterilmez: tek simge rustyfiles'ınkidir")),
+            Some(t!("Norvex Files arka planda çalışırken gösterilmez: tek simge Norvex Files'ınkidir")),
             lsw("look-tray", p, l.look_tray_icon, |s, v| s.look_tray_icon = v),
         ),
         card(p, L::MousePointerClick, t!("Açılınca pencereyi odakla"), Some(t!("Kapalıyken klavye Explorer'da kalır: oklarla dosyalar arasında gezinilir")), lsw("look-focus", p, l.look_focus_on_open, |s, v| s.look_focus_on_open = v)),
@@ -6661,8 +6664,8 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         card(
             p,
             L::FileArchive,
-            t!("Arşivleri rustyfiles ile aç"),
-            Some(t!("Zip, 7z, rar, tar için varsayılan uygulama Windows'ta seçilir. Açılan sayfada rustyfiles'ı varsayılan yapın.")),
+            t!("Arşivleri Norvex Files ile aç"),
+            Some(t!("Zip, 7z, rar, tar için varsayılan uygulama Windows'ta seçilir. Açılan sayfada Norvex Files'ı varsayılan yapın.")),
             button("dfm-arch", p, t!("Varsayılan uygulamalar"), |_, _| {
                 let page = format!("ms-settings:defaultapps?registeredAppUser={}", rf_win::default_fm::APP_NAME);
                 if let Err(e) = rf_win::shell::open(std::path::Path::new(&page)) {
@@ -6694,7 +6697,7 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             p,
             L::Power,
             // (Linux: an autostart entry, read by the desktop at sign-in; see rf-linux `dialogs::set_start_with_windows`)
-            if cfg!(target_os = "linux") { t!("Oturum açıldığında rustyfiles'ı aç") } else { t!("Windows başladığında rustyfiles'ı aç") },
+            if cfg!(target_os = "linux") { t!("Oturum açıldığında Norvex Files'ı aç") } else { t!("Windows başladığında Norvex Files'ı aç") },
             None,
             switch("start-win", p, start_on, move |window, _| {
                 if let Ok(exe) = std::env::current_exe().map(|e| rf_win::package::launch_path(&e)) {
@@ -6727,7 +6730,7 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             p,
             L::Bell,
             t!("Uzun işlemler bitince bildirim göster"),
-            Some(t!("Kopyalama, taşıma, sıkıştırma 10 saniyeden uzun sürdüyse ve rustyfiles önde değilse")),
+            Some(t!("Kopyalama, taşıma, sıkıştırma 10 saniyeden uzun sürdüyse ve Norvex Files önde değilse")),
             sw("notify-ops", p, s.notify_long_ops, |s, v| s.notify_long_ops = v),
         ),
         card(
@@ -6869,7 +6872,7 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             p,
             L::AppWindow,
             t!("Varsayılan dosya yöneticisi olarak ayarla"),
-            Some(t!("Klasörler, Win+E ve Dosya Gezgini'nin kendisi (aramadan ya da kısayolundan açılsa da) rustyfiles ile açılır. Yalnızca bu kullanıcı için; istediğiniz an geri alınır.")),
+            Some(t!("Klasörler, Win+E ve Dosya Gezgini'nin kendisi (aramadan ya da kısayolundan açılsa da) Norvex Files ile açılır. Yalnızca bu kullanıcı için; istediğiniz an geri alınır.")),
             switch("dfm", p, dfm_on, move |window, _| {
                 let exe = std::env::current_exe().map(|e| rf_win::package::launch_path(&e).display().to_string()).unwrap_or_default();
                 std::thread::spawn(move || {
@@ -6887,7 +6890,7 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             p,
             L::ExternalLink,
             t!("Explorer'da açılan klasör pencereleri"),
-            Some(t!("Diskteki bir klasörü gösteren yeni bir Explorer penceresi, onu kim açmış olursa olsun (bir program ya da siz) kapanır ve aynı yer rustyfiles'ta açılır. Bu Bilgisayar ve Denetim Masası gibi disk dışı yerler Explorer'da kalır. rustyfiles çalışırken geçerlidir.")),
+            Some(t!("Diskteki bir klasörü gösteren yeni bir Explorer penceresi, onu kim açmış olursa olsun (bir program ya da siz) kapanır ve aynı yer Norvex Files'ta açılır. Bu Bilgisayar ve Denetim Masası gibi disk dışı yerler Explorer'da kalır. Norvex Files çalışırken geçerlidir.")),
             sw("catch-explorer", p, s.catch_explorer_windows, |s, v| s.catch_explorer_windows = v),
         ),
     ]);
@@ -6902,7 +6905,7 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             p,
             L::ShieldCheck,
             t!("Yönetici izni gereken özellikler"),
-            Some(t!("Açınca Windows bir kez yönetici izni sorar; ondan sonra yönetici izni gereken özellikler sormadan çalışır. Kapalıyken rustyfiles hiçbir zaman yönetici izni istemez. Kapatınca yapılan her şey geri alınır.")),
+            Some(t!("Açınca Windows bir kez yönetici izni sorar; ondan sonra yönetici izni gereken özellikler sormadan çalışır. Kapalıyken Norvex Files hiçbir zaman yönetici izni istemez. Kapatınca yapılan her şey geri alınır.")),
             switch("admin-helper", p, on, move |window, cx| {
                 if !crate::admin_helper::busy() {
                     crate::admin_helper::toggle(!on, cx);
@@ -6925,13 +6928,13 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     part_at(out.len(), Sub::Integration);
     // (not in the Store edition: Winlogon would have to start the guard from the package's folder, which changes with every Store
     // update, and a sign-in whose shell is gone falls back to Explorer only through that same guard)
-    if let Some(guard) = std::env::current_exe().ok().and_then(|e| rf_win::shell_switch::guard_next_to(&e)).filter(|_| !rf_win::package::is_packaged()) {
+    if let Some(guard) = std::env::current_exe().ok().and_then(|e| rf_win::shell_switch::guard_next_to(&e)).filter(|_| rf_settings::norvex::SHELL_PARTS && !rf_win::package::is_packaged()) {
         let on = rf_win::shell_switch::is_on(&guard);
         out.push(card(
             p,
             L::Monitor,
-            t!("Windows kabuğu olarak rustyfiles (deneysel)"),
-            Some(t!("Bir sonraki oturum açışından itibaren Explorer yerine rustyfiles'ın masaüstü, dock'u ve Başlat'ı açılır. Kapatıp oturumu yeniden açınca Explorer geri gelir. Bir sorun olursa ya da oturum açarken Shift basılı tutulursa Explorer kendiliğinden açılır.")),
+            t!("Windows kabuğu olarak Norvex Files (deneysel)"),
+            Some(t!("Bir sonraki oturum açışından itibaren Explorer yerine Norvex Files'ın masaüstü, dock'u ve Başlat'ı açılır. Kapatıp oturumu yeniden açınca Explorer geri gelir. Bir sorun olursa ya da oturum açarken Shift basılı tutulursa Explorer kendiliğinden açılır.")),
             switch("shell-switch", p, on, move |window, cx| {
                 let guard = guard.clone();
                 if on {
@@ -6947,12 +6950,12 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     // every folder answer "Application not found", and it also wins over the switch above): said, with a way to take its place
     if let Some(other) = rf_win::default_fm::other_folder_handler(rf_win::default_fm::CLASSES) {
         let who = other.program.as_ref().map(|p| p.display().to_string()).unwrap_or_else(|| other.command.clone());
-        let mut text = t!("{program} klasörleri açan program olarak kayıtlı: Windows klasörleri onunla açar, rustyfiles'ın varsayılan dosya yöneticisi ayarı geçerli olmaz.").replace("{program}", &who);
+        let mut text = t!("{program} klasörleri açan program olarak kayıtlı: Windows klasörleri onunla açar, Norvex Files'ın varsayılan dosya yöneticisi ayarı geçerli olmaz.").replace("{program}", &who);
         if !other.program_exists {
             text.push(' ');
             text.push_str(t!("Bu program artık bulunamıyor, bu yüzden klasörler açılmıyor olabilir (\"Uygulama bulunamadı\")."));
         }
-        let take = button("dfm-take-over", p, t!("Yine de rustyfiles kullansın"), |window, _| {
+        let take = button("dfm-take-over", p, t!("Yine de Norvex Files kullansın"), |window, _| {
             let exe = std::env::current_exe().map(|e| rf_win::package::launch_path(&e).display().to_string()).unwrap_or_default();
             std::thread::spawn(move || {
                 let classes = rf_win::default_fm::CLASSES;
@@ -6974,16 +6977,16 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     // (issue 4165: Smart App Control blocks the unsigned dialog DLL inside browsers, so the card says so while it is on)
     let dialogs_desc: String = {
         let base = if has_dll {
-            t!("Uygulamaların dosya açma, kaydetme ve klasör seçme pencereleri rustyfiles ile açılır. Pencereye kendi seçeneklerini ekleyen uygulamalarda Windows'un penceresi açılır. Açık uygulamalarda, yeniden başlatınca geçerli olur.")
+            t!("Uygulamaların dosya açma, kaydetme ve klasör seçme pencereleri Norvex Files ile açılır. Pencereye kendi seçeneklerini ekleyen uygulamalarda Windows'un penceresi açılır. Açık uygulamalarda, yeniden başlatınca geçerli olur.")
         } else {
-            t!("rustyfiles_dialog.dll bulunamadı: rustyfiles'ı kurulum betiğiyle kurun.")
+            t!("norvexfiles_dialog.dll bulunamadı: Norvex Files'ı kurulum betiğiyle kurun.")
         };
-        if rf_win::smart_app_control::is_on() { format!("{base} {}", t!("Akıllı Uygulama Denetimi açık: rustyfiles imzalanana kadar tarayıcılarda indirmeler engellenebilir.")) } else { base.to_string() }
+        if rf_win::smart_app_control::is_on() { format!("{base} {}", t!("Akıllı Uygulama Denetimi açık: Norvex Files imzalanana kadar tarayıcılarda indirmeler engellenebilir.")) } else { base.to_string() }
     };
     out.push(card(
         p,
         L::FolderOpen,
-        t!("Aç / Kaydet pencerelerinde rustyfiles"),
+        t!("Aç / Kaydet pencerelerinde Norvex Files"),
         Some(dialogs_desc.as_str()),
         switch("dlg", p, dialogs_on, move |window, _| {
             if !has_dll && !dialogs_on {
@@ -7120,7 +7123,7 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             p,
             L::SquareTerminal,
             t!("Betikler açık klasörleri okuyabilsin"),
-            Some(t!("\"rustyfiles --state\" açık pencereleri, sekmelerin klasörlerini ve seçimi JSON olarak yazar. Yalnızca bu Windows kullanıcısının programları okuyabilir; hiçbir şey değiştirilemez.")),
+            Some(t!("\"norvexfiles --state\" açık pencereleri, sekmelerin klasörlerini ve seçimi JSON olarak yazar. Yalnızca bu Windows kullanıcısının programları okuyabilir; hiçbir şey değiştirilemez.")),
             sw("state-api", p, s.state_api, |s, v| s.state_api = v),
         ),
     ]);
@@ -7130,7 +7133,7 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             p,
             L::ScrollText,
             t!("Günlük dosyası"),
-            Some(t!("Uyarılar ve hatalar rustyfiles.log dosyasına yazılır (en çok 1 MB; dolunca eskisi .old olur). Bir sorunu bildirirken eklenebilir.")),
+            Some(t!("Uyarılar ve hatalar norvexfiles.log dosyasına yazılır (en çok 1 MB; dolunca eskisi .old olur). Bir sorunu bildirirken eklenebilir.")),
             button("log-open", p, t!("Klasörde göster"), |_, cx| {
                 if let Some(path) = crate::logfile::path() {
                     // (after this window's own update: a window cannot be given a tab while it handles the click, and a second
@@ -7155,6 +7158,10 @@ pub(crate) fn open_url(url: &'static str) {
 /// Update status and the button that fits it (Settings → About).
 fn update_card(p: &Palette, s: &Settings) -> AnyElement {
     use crate::installer::State;
+    if !rf_settings::norvex::UPDATES {
+        let line = crate::i18n::tx("Bu sürümde otomatik güncelleme yok.", "This edition does not update itself.");
+        return card(p, L::RefreshCw, t!("Güncellemeler"), Some(line), div().into_any_element());
+    }
     let state = crate::installer::state();
     let text = match &state {
         State::NotInstalled => t!("Bu kopya kurulum programıyla kurulmadı: güncellemeleri GitHub'dan indirin.").to_string(),
@@ -7162,7 +7169,7 @@ fn update_card(p: &Palette, s: &Settings) -> AnyElement {
         State::StoreUpdate => t!("Microsoft Store'da yeni sürüm var.").to_string(),
         State::Idle => t!("Güncellemeler GitHub'dan gelir.").to_string(),
         State::Checking => t!("Denetleniyor…").to_string(),
-        State::UpToDate => t!("rustyfiles güncel.").to_string(),
+        State::UpToDate => t!("Norvex Files güncel.").to_string(),
         State::Available(v) => format!("{} {v}", t!("Yeni sürüm var:")),
         // (the percent sign where the language puts it: issue 1114, "%85" in a language that writes "85%")
         State::Downloading(v, pct) => format!("{} {v} · {}", t!("İndiriliyor:"), crate::i18n::pct(*pct as f32)),
@@ -7171,7 +7178,7 @@ fn update_card(p: &Palette, s: &Settings) -> AnyElement {
         State::Failed(e) => format!("{} {e}", t!("Denetlenemedi:")),
     };
     let control = match state {
-        State::NotInstalled => button("upd-web", p, t!("Sürümler sayfası"), |_, _| open_url(RELEASES_URL)),
+        State::NotInstalled => button("upd-web", p, t!("Sürümler sayfası"), |_, _| open_url(crate::installer::REPO)),
         // (the app's own page in the Store, Store ID 9N240DPGLG00: its updates are offered there)
         State::Store => h_flex()
             .gap_2()
@@ -7386,13 +7393,34 @@ fn about_wordmark(p: &Palette) -> AnyElement {
         .into_any_element()
 }
 
+/// The original's community links, bug form and star / coffee requests (`rf_settings::norvex::AUTHOR_LINKS`).
+fn author_links(p: &Palette) -> Vec<AnyElement> {
+    vec![
+        section(p, "GitHub"),
+        link_row(p, "gh-star", L::Star, t!("GitHub'da yıldız ver"), Some(t!("Norvex Files işinize yarıyorsa başkalarının da bulmasına yardım eder.")), |_, _| open_url(REPO_URL)),
+        link_row(p, "coffee", L::Coffee, t!("Geliştiriciye bir kahve ısmarla"), Some(t!("Norvex Files'ı tek başıma geliştiriyorum; her destek, devam etmeme yardım eder.")), |_, _| open_url(crate::installer::DONATE)),
+        link_row(p, "gh-issue", L::MessageSquare, t!("Hata bildir"), Some(t!("Sürüm ve sistem bilgileri forma eklenir; göndermeden önce görüp değiştirebilirsin.")), |window, cx| {
+            let url = bug_report_url(window, cx);
+            std::thread::spawn(move || {
+                let _ = rf_win::shell::open(std::path::Path::new(&url));
+            });
+        }),
+        link_row(p, "gh-idea", L::Sparkles, t!("Öneride bulun"), None, |_, _| open_url(IDEAS_URL)),
+        link_row(p, "gh-notes", L::ScrollText, t!("Sürüm notları"), None, |_, _| open_url(RELEASES_URL)),
+        section(p, t!("Topluluk")),
+        link_row(p, "site", L::Globe, t!("Web sitesi"), Some("rustyfiles.com"), |_, _| open_url(SITE_URL)),
+        link_row(p, "discord", L::Users, t!("Discord sunucusu"), Some(t!("Soru sor, fikir paylaş, yeni sürümlerden haberdar ol.")), |_, _| open_url(DISCORD_URL)),
+        link_row(p, "reddit", L::MessageCircle, "Reddit", Some("r/rustyfilesapp"), |_, _| open_url(REDDIT_URL)),
+    ]
+}
+
 fn about(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
     let ver = crate::installer::version_full();
     let version = format!("{} {ver}", t!("Sürüm:"));
     let pp = *p;
     let s = cx.global::<Settings>().clone();
     // the Store edition is updated by the Store: the switches for our own updates have nothing to switch there
-    let own_updates: Vec<AnyElement> = if rf_win::package::is_packaged() {
+    let own_updates: Vec<AnyElement> = if rf_win::package::is_packaged() || !rf_settings::norvex::UPDATES {
         Vec::new()
     } else {
         vec![
@@ -7431,26 +7459,13 @@ fn about(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
         card(
             p,
             L::FolderOpen,
-            "rustyfiles",
+            "Norvex Files",
             Some(&version),
-            button("copy-ver", p, t!("Kopyala"), move |_, cx| cx.write_to_clipboard(ClipboardItem::new_string(format!("rustyfiles {ver}")))),
+            button("copy-ver", p, t!("Kopyala"), move |_, cx| cx.write_to_clipboard(ClipboardItem::new_string(format!("Norvex Files {ver}")))),
         ),
         update_card(p, &s),
-        section(p, "GitHub"),
-        link_row(p, "gh-star", L::Star, t!("GitHub'da yıldız ver"), Some(t!("rustyfiles işinize yarıyorsa başkalarının da bulmasına yardım eder.")), |_, _| open_url(REPO_URL)),
-        link_row(p, "coffee", L::Coffee, t!("Geliştiriciye bir kahve ısmarla"), Some(t!("rustyfiles'ı tek başıma geliştiriyorum; her destek, devam etmeme yardım eder.")), |_, _| open_url(crate::installer::DONATE)),
-        link_row(p, "gh-issue", L::MessageSquare, t!("Hata bildir"), Some(t!("Sürüm ve sistem bilgileri forma eklenir; göndermeden önce görüp değiştirebilirsin.")), |window, cx| {
-            let url = bug_report_url(window, cx);
-            std::thread::spawn(move || {
-                let _ = rf_win::shell::open(std::path::Path::new(&url));
-            });
-        }),
-        link_row(p, "gh-idea", L::Sparkles, t!("Öneride bulun"), None, |_, _| open_url(IDEAS_URL)),
-        link_row(p, "gh-notes", L::ScrollText, t!("Sürüm notları"), None, |_, _| open_url(RELEASES_URL)),
-        section(p, t!("Topluluk")),
-        link_row(p, "site", L::Globe, t!("Web sitesi"), Some("rustyfiles.com"), |_, _| open_url(SITE_URL)),
-        link_row(p, "discord", L::Users, t!("Discord sunucusu"), Some(t!("Soru sor, fikir paylaş, yeni sürümlerden haberdar ol.")), |_, _| open_url(DISCORD_URL)),
-        link_row(p, "reddit", L::MessageCircle, "Reddit", Some("r/rustyfilesapp"), |_, _| open_url(REDDIT_URL)),
+        section(p, crate::i18n::tx("Kaynak", "Based on")),
+        link_row(p, "original", L::GitBranch, rf_settings::norvex::ORIGINAL, Some("© 2026 Özer Güzel (gelenmedya) · MIT"), |_, _| open_url(REPO_URL)),
         div()
             .px_1()
             .text_xs()
@@ -7514,8 +7529,13 @@ fn about(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
             cx,
         ),
     ];
+    if rf_settings::norvex::AUTHOR_LINKS {
+        v.extend(author_links(p));
+    }
     // The "What's new" tab after an update: its switch (on by default), and a row that opens the page of this version again when it has one
+    // (Norvex Files: off, the page tells the original's news)
     let mut own_updates = own_updates;
+    if rf_settings::norvex::UPDATES && rf_settings::norvex::NEWS {
     own_updates.push(card(
         p,
         L::Sparkles,
@@ -7530,6 +7550,7 @@ fn about(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
                 crate::workspace::show_whats_new(cx);
             });
         }));
+    }
     }
     // (after the update card: the wordmark, the version, the update card)
     v.splice(3..3, own_updates);
@@ -7607,7 +7628,7 @@ fn pick_into(window: &mut Window, cx: &mut App, title: &str, target: PickTarget)
             0 => pick(owner, &title, Pick::File { filters: &f(&images) }),
             1 | 4 | 5 | 6 => pick(owner, &title, Pick::File { filters: &f(&exe) }),
             7 => pick(owner, &title, Pick::File { filters: &[("QuickLook", "QuickLook.exe")] }),
-            2 => pick(owner, &title, Pick::Save { filters: &f(&toml), default_name: "rustyfiles-ayarlar.toml" }),
+            2 => pick(owner, &title, Pick::Save { filters: &f(&toml), default_name: "norvexfiles-ayarlar.toml" }),
             _ => pick(owner, &title, Pick::File { filters: &f(&toml) }),
         };
         let _ = tx.send(r);
@@ -7678,9 +7699,9 @@ fn pick_into(window: &mut Window, cx: &mut App, title: &str, target: PickTarget)
                 // (Ferry's three switches are one line)
                 what.dedup();
                 if dialogs_on {
-                    what.push(t!("rustyfiles'ın Aç / Kaydet pencereleri").to_string());
+                    what.push(t!("Norvex Files'ın Aç / Kaydet pencereleri").to_string());
                 }
-                let message = format!("{}\n\n• {}", t!("Bu dosya rustyfiles'ın çalıştıracağı programları da değiştiriyor. Yalnızca dosyaya güveniyorsan al:"), what.join("\n• "));
+                let message = format!("{}\n\n• {}", t!("Bu dosya Norvex Files'ın çalıştıracağı programları da değiştiriyor. Yalnızca dosyaya güveniyorsan al:"), what.join("\n• "));
                 // The question goes to the window the click came from first (issue 2635): after the file dialog closes there
                 // may be no active window, and the import then ended here without asking or saying anything.
                 let mut asked = None;
@@ -8036,6 +8057,11 @@ mod search_tests {
         let f = |title: &str| Found { title: title.into(), desc: None, sub: Sub::DockLeft, expander: None };
         let all = vec![f("Başlat düğmesi"), f("Arama kutusu"), f("Hava durumu şehri")];
         let titles = matching(all, "weather").into_iter().map(|f| f.title).collect::<Vec<_>>();
+        // (Norvex Files leaves the Dock's pages out, so nothing of them is found)
+        if !rf_settings::norvex::SHELL_PARTS {
+            assert!(titles.is_empty(), "{titles:?}");
+            return;
+        }
         assert_eq!(titles.first().map(String::as_str), Some("Hava durumu şehri"), "{titles:?}");
         assert_eq!(titles.len(), 3, "the page's other settings are still found: {titles:?}");
     }
@@ -8147,6 +8173,11 @@ mod search_tests {
                     for e in &entries {
                         // searched by its own title, and by a word of its description, it is found and opens the Dock page
                         let hits = matching(noted.clone(), e.title);
+                        // (Norvex Files leaves the page out, so the search must not lead to it)
+                        if !rf_settings::norvex::SHELL_PARTS {
+                            assert!(hits.is_empty(), "{} is found although its page is left out", e.field);
+                            continue;
+                        }
                         // (on its island's own sub-page: the Dock's settings are split by island)
                         assert!(hits.iter().any(|f| f.title == e.title && f.sub == e.section.sub()), "{} is not found by its title on its island's page", e.field);
                         if let Some(d) = e.desc {
@@ -8187,6 +8218,11 @@ mod desktop_page_tests {
                     assert_eq!(noted.len(), entries.len(), "one card per entry, none dropped and none twice");
                     for e in &entries {
                         let hits = matching(noted.clone(), e.title);
+                        // (Norvex Files leaves the page out, so the search must not lead to it)
+                        if !rf_settings::norvex::SHELL_PARTS {
+                            assert!(hits.is_empty(), "{} is found although its page is left out", e.field);
+                            continue;
+                        }
                         assert!(hits.iter().any(|f| f.title == e.title && f.sub == Sub::Desktop), "{} is not found by its title", e.field);
                     }
                 }
@@ -8634,8 +8670,8 @@ mod placement_tests {
     #[test]
     fn the_settings_people_looked_for_elsewhere_are_on_the_sub_page_they_belong_to() {
         let on = |func: &str, title: &str| sub_in_source(func, title);
-        assert_eq!(on("general", "Win+V ile rustyfiles pano geçmişini aç").as_deref(), Some("Shortcuts"));
-        assert_eq!(on("general", "Win+. ile rustyfiles emoji panelini aç").as_deref(), Some("Shortcuts"));
+        assert_eq!(on("general", "Win+V ile Norvex Files pano geçmişini aç").as_deref(), Some("Shortcuts"));
+        assert_eq!(on("general", "Win+. ile Norvex Files emoji panelini aç").as_deref(), Some("Shortcuts"));
         // Discord, Dugl: the context menu's switches are with the context menu now, not among the tabs
         assert_eq!(on("general", "Sağ tık menüsünde her zaman tüm komutlar").as_deref(), Some("ContextMenu"));
         assert_eq!(on("general", "Benzer komutlar satırın yanında düğme olarak").as_deref(), Some("ContextMenu"));
@@ -8645,7 +8681,7 @@ mod placement_tests {
         assert_eq!(on("files", "Hızlı arama dizini").as_deref(), Some("FileSearch"));
         assert_eq!(on("files", "Boyut biçimi").as_deref(), Some("GeneralLanguage"));
         assert_eq!(on("files", "Silmeden önce onay iste").as_deref(), Some("FilesDelete"));
-        assert_eq!(on("advanced", "Windows kabuğu olarak rustyfiles (deneysel)").as_deref(), Some("Integration"));
+        assert_eq!(on("advanced", "Windows kabuğu olarak Norvex Files (deneysel)").as_deref(), Some("Integration"));
         assert_eq!(on("advanced", "Kopyaları doğrula").as_deref(), Some("FilesCopy"));
         assert_eq!(on("advanced", "Günlük dosyası").as_deref(), Some("Diagnostics"));
         assert_eq!(on("advanced", "Ayarları dışa aktar").as_deref(), Some("GeneralBackup"));

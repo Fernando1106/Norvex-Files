@@ -134,7 +134,7 @@ fn receiver() -> Option<isize> {
         std::thread::Builder::new()
             .name("rf-everything".into())
             .spawn(move || unsafe {
-                let class = w!("rustyfiles_everything_reply");
+                let class = w!("norvexfiles_everything_reply");
                 let wc = WNDCLASSW {
                     lpfnWndProc: Some(receiver_proc),
                     hInstance: GetModuleHandleW(None).map(Into::into).unwrap_or_default(),
@@ -436,9 +436,9 @@ mod tests {
 
     #[test]
     fn build_search_expr_scopes_parent_words_to_path_and_last_word_to_name() {
-        assert_eq!(build_search_expr("ai rustyfiles", false), ("path:ai rustyfiles".into(), MATCHDIACRITICS));
-        assert_eq!(build_search_expr("ai rustyfiles", true), ("folder: path:ai rustyfiles".into(), MATCHDIACRITICS));
-        assert_eq!(build_search_expr("rustyfiles", false), ("rustyfiles".into(), MATCHDIACRITICS));
-        assert_eq!(build_search_expr(r"ai\rustyfiles", false), (r"ai\rustyfiles".into(), MATCHDIACRITICS | MATCHPATH));
+        assert_eq!(build_search_expr("ai norvexfiles", false), ("path:ai norvexfiles".into(), MATCHDIACRITICS));
+        assert_eq!(build_search_expr("ai norvexfiles", true), ("folder: path:ai norvexfiles".into(), MATCHDIACRITICS));
+        assert_eq!(build_search_expr("norvexfiles", false), ("norvexfiles".into(), MATCHDIACRITICS));
+        assert_eq!(build_search_expr(r"ai\norvexfiles", false), (r"ai\norvexfiles".into(), MATCHDIACRITICS | MATCHPATH));
     }
 }

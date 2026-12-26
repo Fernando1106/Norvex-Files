@@ -31,7 +31,7 @@ pub fn restart_if_lost() {
         if let Some(dir) = crate::settings::app_dir()
             && rf_win::desktop_colour::give_back(&dir)
         {
-            log::info!("shell: the user's own desktop colour was written back (rustyfiles is not the shell any more)");
+            log::info!("shell: the user's own desktop colour was written back (Norvex Files is not the shell any more)");
         }
         return;
     }
@@ -40,8 +40,8 @@ pub fn restart_if_lost() {
         return;
     }
     match rf_win::shell_switch::start_guard(&guard) {
-        Ok(()) => log::warn!("shell: rustyfiles is this session's shell but no guard ran (an update ends it): the guard was started again"),
-        Err(e) => log::error!("shell: rustyfiles is this session's shell but no guard runs, and it could not be started: {e}"),
+        Ok(()) => log::warn!("shell: Norvex Files is this session's shell but no guard ran (an update ends it): the guard was started again"),
+        Err(e) => log::error!("shell: Norvex Files is this session's shell but no guard runs, and it could not be started: {e}"),
     }
 }
 

@@ -25,7 +25,7 @@ pub fn run_once_per_sign_in() {
         let token = match ShellModeToken::detect() {
             Ok(t) => t,
             Err(why) => {
-                log::info!("shell: the start-up programs are not started by rustyfiles: {why:?}");
+                log::info!("shell: the start-up programs are not started by Norvex Files: {why:?}");
                 return;
             }
         };

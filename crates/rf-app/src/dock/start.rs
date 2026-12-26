@@ -134,7 +134,7 @@ enum AppMenuItem {
 
 /// Where the shortcuts made for packaged apps are kept (`startdrag::link_for`): made once, read after that, made again if gone.
 pub(super) fn app_link_cache() -> PathBuf {
-    std::env::temp_dir().join("rustyfiles-app-links")
+    std::env::temp_dir().join("norvexfiles-app-links")
 }
 
 /// `<dir>\<name>.lnk`, or `<name> (2).lnk` and so on when that is taken: a new shortcut never replaces a file. Reads the disk.
@@ -1983,7 +1983,7 @@ impl StartView {
             let sel = ix == self.sel_ix;
             let (title, detail, icon): (SharedString, String, AnyElement) = match entry {
                 Entry::StartMain => (
-                    t!("Dosyaları aramak için rustyfiles'ı arka planda başlat").into(),
+                    t!("Dosyaları aramak için Norvex Files'ı arka planda başlat").into(),
                     t!("Dosya dizini ana uygulamada tutulur; 10 dakika aranmazsa kendiliğinden kapanır").to_string(),
                     Icon::new(L::HardDrive).size(icon::XL).text_color(secondary).into_any_element(),
                 ),

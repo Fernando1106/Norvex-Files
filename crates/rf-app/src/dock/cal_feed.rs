@@ -159,7 +159,7 @@ fn url_hash(url: &str) -> u64 {
 
 /// The cache is kept with a line naming a hash of its address on top, so that another address never shows the old calendar.
 fn tag(url: &str) -> String {
-    format!("X-RUSTYFILES-FEED:{:016x}", url_hash(url))
+    format!("X-NORVEXFILES-FEED:{:016x}", url_hash(url))
 }
 
 /// The first feed keeps the cache file's old name, so a copy saved before several addresses still fits; the others get a file of

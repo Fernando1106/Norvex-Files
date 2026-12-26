@@ -725,7 +725,7 @@ fn apply(cx: &mut App, role: Role) {
         if win_e && !combos {
             // (with Win+E taken for the default file manager, only the other three chords are left to Explorer)
             line = line.replace("Win+E, Win+D", "Win+D");
-            line = if win || alt { format!("{line}; Win+E opens rustyfiles (the default file manager)") } else { "keys: ready - Win+E opens rustyfiles (the default file manager)".to_string() };
+            line = if win || alt { format!("{line}; Win+E opens Norvex Files (the default file manager)") } else { "keys: ready - Win+E opens Norvex Files (the default file manager)".to_string() };
         }
         if task_manager {
             // (Ctrl+Shift+Esc needs no other switch: the line says it, whatever else is on)
@@ -1119,7 +1119,7 @@ mod tests {
     fn windows_own_start_is_told_from_any_other_window_in_front() {
         assert!(is_windows_start("0x1a2b StartMenuExperienceHost.exe[4120] Windows.UI.Core.CoreWindow 'Başlat'"));
         assert!(is_windows_start("0x77 SearchHost.exe[991] Windows.UI.Core.CoreWindow 'Ara'"));
-        assert!(!is_windows_start("0x5 rustyfiles.exe[10] Zed::Window ''"));
+        assert!(!is_windows_start("0x5 norvexfiles.exe[10] Zed::Window ''"));
         assert!(!is_windows_start("0x9 chrome.exe[7] Chrome_WidgetWin_1 'start menu experience host - Google'"), "a title does not make it Start");
         assert!(!is_windows_start("none"));
     }

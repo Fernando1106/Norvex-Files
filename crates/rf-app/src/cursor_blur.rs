@@ -159,7 +159,7 @@ fn supervise(rx: Receiver<Cmd>, tx: Sender<Cmd>) {
                                 log::warn!("cursor blur: the helper ended; starting it again in {} s", d.as_secs());
                                 retry_at = Some(Instant::now() + d);
                             }
-                            None => log::warn!("cursor blur: the helper keeps ending; it stays off until rustyfiles starts again"),
+                            None => log::warn!("cursor blur: the helper keeps ending; it stays off until Norvex Files starts again"),
                         }
                     }
                 }

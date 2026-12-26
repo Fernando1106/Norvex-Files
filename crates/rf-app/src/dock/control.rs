@@ -21,7 +21,7 @@ use std::time::{Duration, Instant};
 use crate::settings::Settings;
 
 /// The single-instance group of the dock.
-pub const APP: &str = "rustyfiles-dock";
+pub const APP: &str = "norvexfiles-dock";
 
 /// What a message on the dock's pipe asks for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,7 +73,7 @@ pub fn plan(wanted: bool, running: bool) -> Step {
 
 /// `RUSTYFILES_NO_DOCK=1`: this rustyfiles never starts or stops a dock (automated runs, a second copy for testing).
 fn disabled_by_environment() -> bool {
-    std::env::var_os("RUSTYFILES_NO_DOCK").is_some_and(|v| !v.is_empty() && v != "0")
+    !rf_settings::norvex::SHELL_PARTS || std::env::var_os("RUSTYFILES_NO_DOCK").is_some_and(|v| !v.is_empty() && v != "0")
 }
 
 /// Whether this process may send the size slider's numbers to a dock: not a side process, not when `RUSTYFILES_NO_DOCK` is set, and not
@@ -362,7 +362,7 @@ pub fn sync_process(s: &Settings) {
         // rustyfiles is this session's shell: its guard's host runs the dock. A dock started here would be met by that host, which
         // leaves to it, and the guard would count that as a crash (2026-12-11, after an update had ended the guard).
         Step::Start if shell_session_owns_the_dock() => {
-            log::info!("dock: rustyfiles is this session's shell: its guard starts the dock, not this process");
+            log::info!("dock: Norvex Files is this session's shell: its guard starts the dock, not this process");
         }
         Step::Start => match start_process() {
             Ok(()) => {
@@ -376,7 +376,7 @@ pub fn sync_process(s: &Settings) {
         },
         Step::Stop if shell_session_owns_the_dock() => {
             // The guard owns this host and would start it again. The switch is held on in Settings for this session.
-            log::info!("dock: rustyfiles is this session's shell: the Dock stays on so the session keeps a taskbar");
+            log::info!("dock: Norvex Files is this session's shell: the Dock stays on so the session keeps a taskbar");
             let mut told = TOLD.lock().unwrap_or_else(|p| p.into_inner());
             told.started = None;
             told.keys = None;
@@ -460,7 +460,7 @@ pub fn start_early(s: &Settings) -> bool {
         return false;
     }
     if shell_session_owns_the_dock() {
-        log::info!("dock: rustyfiles is this session's shell: its guard starts the dock, not the sign-in start");
+        log::info!("dock: Norvex Files is this session's shell: its guard starts the dock, not the sign-in start");
         return false;
     }
     let _one_at_a_time = BUSY.lock().unwrap_or_else(|p| p.into_inner());

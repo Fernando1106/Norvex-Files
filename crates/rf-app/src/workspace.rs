@@ -1526,7 +1526,7 @@ pub const SELECT_TAB_PREFIX: &str = "\u{1}select-tab:";
 
 /// A second launch on a shell folder (a phone, Network…) reaches the running window as this
 /// prefix plus the folder's parsing name (and, in a saved session, a tab and its name).
-pub const SHELL_PREFIX: &str = "rustyfiles-shell:";
+pub const SHELL_PREFIX: &str = "norvexfiles-shell:";
 
 /// How a tab is kept in the saved session: a folder's path, a search's folder, the Recycle Bin,
 /// Downloads, Settings and shell folders (a phone…) by name; other places come back as Home ("").
@@ -1539,9 +1539,9 @@ fn session_text(loc: &Location) -> String {
         Location::Path(p) => rf_core::history::redact_credentials(&p.to_string_lossy()),
         Location::Search { root, .. } => root.to_string_lossy().into_owned(),
         Location::RecycleBin => "shell:RecycleBinFolder".into(),
-        Location::Downloads => "rustyfiles:downloads".into(),
+        Location::Downloads => "norvexfiles:downloads".into(),
         // (a Settings tab came back as Home after a restart, Discord 2026-12-20)
-        Location::Settings => "rustyfiles:settings".into(),
+        Location::Settings => "norvexfiles:settings".into(),
         Location::Shell { parsing, name } => format!("{SHELL_PREFIX}{parsing}\t{name}"),
         _ => String::new(),
     }
@@ -3178,7 +3178,7 @@ impl Workspace {
         pk.filter_ix.set(ix);
         let patterns = pk.patterns();
         // Save: the name's extension follows the chosen type, as in Windows' own dialog (issue 424)
-        if pk.req.mode == rustyfiles_dialog::proto::Mode::Save {
+        if pk.req.mode == norvexfiles_dialog::proto::Mode::Save {
             let typed = pk.name.read(cx).value().to_string();
             if let Some(name) = crate::picker::renamed_for_type(&typed, &before, &patterns) {
                 pk.name.update(cx, |st, cx| st.set_value(name, window, cx));
@@ -4820,7 +4820,7 @@ impl Workspace {
         }
         let (mode, return_to_name) = match self.picker() {
             Some(s) => {
-                use rustyfiles_dialog::proto::Mode;
+                use norvexfiles_dialog::proto::Mode;
                 let m = match s.req.mode {
                     Mode::Open => JumpMode::PickerOpen,
                     Mode::Save => JumpMode::PickerSave,
@@ -4856,7 +4856,7 @@ impl Workspace {
             this.quick_jump = None;
             this._quick_jump_sub = None;
             let to_name = std::mem::take(&mut this.quick_jump_return_to_name);
-            let is_save_picker = this.picker().is_some_and(|s| s.req.mode == rustyfiles_dialog::proto::Mode::Save);
+            let is_save_picker = this.picker().is_some_and(|s| s.req.mode == norvexfiles_dialog::proto::Mode::Save);
             let restore_focus = |this: &mut Self, window: &mut Window, cx: &mut Context<Self>, prefer_name: bool| {
                 if prefer_name && let Some(s) = this.picker() {
                     s.name.update(cx, |st, cx| st.focus(window, cx));
@@ -11084,7 +11084,7 @@ fn drop_with_keys(sources: Vec<PathBuf>, dest: PathBuf, ctrl: bool, shift: bool,
 /// (issue 2705) and only swept a day later. The transfer is their last use once every item has arrived. Anything mixed or
 /// elsewhere returns None so a folder the user owns is never removed.
 fn staged_drop_dir(sources: &[PathBuf], temp: &Path) -> Option<PathBuf> {
-    let root = temp.join("rustyfiles-drop");
+    let root = temp.join("norvexfiles-drop");
     let mut dir: Option<PathBuf> = None;
     for source in sources {
         let rest = source.strip_prefix(&root).ok()?;
@@ -11106,7 +11106,7 @@ fn staged_drop_dir(sources: &[PathBuf], temp: &Path) -> Option<PathBuf> {
 
 /// The folder under TEMP where drops from archivers are kept (see [`hold_archiver_drop`]).
 fn drops_dir(temp: &Path) -> PathBuf {
-    temp.join("rustyfiles-drops")
+    temp.join("norvexfiles-drops")
 }
 
 /// Removes the drops kept more than a day ago: what a transfer that never finished left there (at every start and before a new
@@ -11276,7 +11276,7 @@ mod archiver_drop_tests {
         std::fs::write(seven.join("doc.txt"), b"inside the archive").unwrap();
         std::fs::write(seven.join("folder").join("deep.txt"), b"deeper").unwrap();
         let (held, here) = hold_archiver_drop(vec![seven.join("doc.txt"), seven.join("folder")], &temp);
-        assert!(held.iter().all(|p| p.starts_with(temp.join("rustyfiles-drops"))), "{held:?}");
+        assert!(held.iter().all(|p| p.starts_with(temp.join("norvexfiles-drops"))), "{held:?}");
         let here = here.expect("kept in a folder of its own");
         assert!(held.iter().all(|p| p.starts_with(&here)), "the folder to clean up holds them all");
         // the archiver deletes its folder when the drop returns: what the transfer will read is still there
@@ -11297,12 +11297,12 @@ mod archiver_drop_tests {
     #[test]
     fn one_staging_folder_is_recognised_and_mixed_sources_are_left_alone() {
         let temp = std::env::temp_dir().join(format!("rfstaged{}", std::process::id()));
-        let here = temp.join("rustyfiles-drop").join("123-456-0");
+        let here = temp.join("norvexfiles-drop").join("123-456-0");
         let sources = vec![here.join("a.txt"), here.join("folder").join("b.txt")];
         assert_eq!(super::staged_drop_dir(&sources, &temp), Some(here.clone()));
         assert_eq!(super::staged_drop_dir(&[here.join("a.txt"), temp.join("mine.txt")], &temp), None);
         assert_eq!(super::staged_drop_dir(&[here.clone()], &temp), None);
-        assert_eq!(super::staged_drop_dir(&[temp.join("rustyfiles-drop").join("..").join("mine.txt")], &temp), None);
+        assert_eq!(super::staged_drop_dir(&[temp.join("norvexfiles-drop").join("..").join("mine.txt")], &temp), None);
     }
 
     /// A drop kept more than a day ago goes at the next sweep (every start); today's stays.
@@ -11993,7 +11993,7 @@ impl Render for Workspace {
             .flatten();
         let status = self.render_statusbar(&p, strip_bar_w, handle, cx);
         let picker_footer = self.picker.clone().map(|pk| crate::picker::footer(self, &pk, &p, window, cx));
-        let star_strip = (self.picker.is_none() && crate::installer::star_due(cx.global::<crate::settings::Settings>())).then(|| {
+        let star_strip = (rf_settings::norvex::AUTHOR_LINKS && self.picker.is_none() && crate::installer::star_due(cx.global::<crate::settings::Settings>())).then(|| {
             let action = |id: &'static str, label: &'static str, star: bool| {
                 div()
                     .id(id)
@@ -12024,7 +12024,7 @@ impl Render for Workspace {
                 .text_xs()
                 .text_color(p.text_secondary)
                 .child(Icon::new(L::Star).size(icon::XS).text_color(p.accent))
-                .child(div().flex_1().child(t!("rustyfiles işinize yarıyor mu? GitHub'da bir yıldız, başkalarının da bulmasına yardım eder.")))
+                .child(div().flex_1().child(t!("Norvex Files işinize yarıyor mu? GitHub'da bir yıldız, başkalarının da bulmasına yardım eder.")))
                 .child(action("star-yes", t!("Yıldız ver"), true))
                 .child(action("star-no", t!("Bir daha gösterme"), false))
         });
@@ -12039,7 +12039,7 @@ impl Render for Workspace {
             None
         };
         // now and then, a note from the author; its message changes each time it is answered
-        let donate_strip = (self.picker.is_none() && crate::installer::donate_due(cx.global::<crate::settings::Settings>())).then(|| {
+        let donate_strip = (rf_settings::norvex::AUTHOR_LINKS && self.picker.is_none() && crate::installer::donate_due(cx.global::<crate::settings::Settings>())).then(|| {
             let s = cx.global::<crate::settings::Settings>();
             let all = crate::donate::messages(s.starts);
             let message = all[s.donate_seen as usize % all.len()].clone();
@@ -12826,7 +12826,7 @@ impl Render for Workspace {
                                         return;
                                     }
                                     let Some(s) = this.picker() else { return };
-                                    use rustyfiles_dialog::proto::Mode;
+                                    use norvexfiles_dialog::proto::Mode;
                                     match (k.key.as_str(), s.req.mode) {
                                         ("s", Mode::Save | Mode::Folder) | ("o", Mode::Open | Mode::Folder) => {
                                             cx.stop_propagation();
@@ -13943,7 +13943,7 @@ mod pinned_tab_tests {
 /// stable across dual-pane switches instead of reverting to the focused pane's folder title (issue #4851).
 fn window_title_for(custom_name: Option<&str>, active_folder_title: &str) -> String {
     let label = custom_name.map(str::trim).filter(|n| !n.is_empty()).unwrap_or(active_folder_title);
-    format!("{label} - rustyfiles")
+    format!("{label} - Norvex Files")
 }
 
 #[cfg(test)]
@@ -13965,11 +13965,11 @@ mod named_session_tests {
 
     #[test]
     fn window_title_keeps_custom_tab_name_across_dual_pane_switches() {
-        assert_eq!(window_title_for(Some("test1"), "Downloads"), "test1 - rustyfiles");
-        assert_eq!(window_title_for(Some("test1"), "Documents"), "test1 - rustyfiles");
-        assert_eq!(window_title_for(Some("  test1  "), "Documents"), "test1 - rustyfiles");
-        assert_eq!(window_title_for(None, "Downloads"), "Downloads - rustyfiles");
-        assert_eq!(window_title_for(Some("   "), "Downloads"), "Downloads - rustyfiles");
+        assert_eq!(window_title_for(Some("test1"), "Downloads"), "test1 - Norvex Files");
+        assert_eq!(window_title_for(Some("test1"), "Documents"), "test1 - Norvex Files");
+        assert_eq!(window_title_for(Some("  test1  "), "Documents"), "test1 - Norvex Files");
+        assert_eq!(window_title_for(None, "Downloads"), "Downloads - Norvex Files");
+        assert_eq!(window_title_for(Some("   "), "Downloads"), "Downloads - Norvex Files");
     }
 
     #[test]

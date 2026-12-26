@@ -215,7 +215,7 @@ pub fn start(cx: &mut App) {
 fn hand_to_hypersnip() -> bool {
     let Some(exe) = crate::addons::program(HYPERSNIP_ADDON) else {
         // (a warning, not a note: the switch is on, so the user expects HyperSnip, and the log must say why the built-in came)
-        log::warn!("snip: HyperSnip is not installed where rustyfiles looks ({:?}), the built-in snip runs", crate::addons::root());
+        log::warn!("snip: HyperSnip is not installed where Norvex Files looks ({:?}), the built-in snip runs", crate::addons::root());
         return false;
     };
     match std::process::Command::new(&exe).arg("--snip").spawn() {
@@ -593,7 +593,7 @@ pub fn settings_cards(p: &crate::theme::Palette, s: &Settings) -> Vec<AnyElement
             p,
             L::Scissors,
             t!("Her alıntıyı Resimler içindeki Ekran Görüntüleri klasörüne kaydet"),
-            Some(t!("Kapalıyken alıntı yalnızca panoya kopyalanır; bildirimdeki Kaydet düğmesi onu elle kaydeder. Açıkken her alıntı ayrıca Ekran alıntısı YYYY-AA-GG SSddss.png adıyla kaydedilir. Ekran alıntısı Explorer çalışmıyorken Win+Shift+S ile (Windows tuşu anahtarı açıkken), Dock'un denetim merkezindeki düğmeyle ya da rustyfiles.exe --snip ile başlar.")),
+            Some(t!("Kapalıyken alıntı yalnızca panoya kopyalanır; bildirimdeki Kaydet düğmesi onu elle kaydeder. Açıkken her alıntı ayrıca Ekran alıntısı YYYY-AA-GG SSddss.png adıyla kaydedilir. Ekran alıntısı Explorer çalışmıyorken Win+Shift+S ile (Windows tuşu anahtarı açıkken), Dock'un denetim merkezindeki düğmeyle ya da norvexfiles.exe --snip ile başlar.")),
             crate::settings_view::sw("snip-autosave", p, s.snip_autosave, |s, v| s.snip_autosave = v),
         ),
         crate::settings_view::card(

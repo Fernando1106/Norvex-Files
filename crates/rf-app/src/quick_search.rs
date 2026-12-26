@@ -2011,7 +2011,7 @@ fn hypersearch_logo() -> Option<AnyElement> {
             .id("qs-brand")
             .flex_shrink_0()
             .opacity(0.85)
-            .tooltip(|_, cx| rf_ui::tooltip::label("rustyfiles HyperSearch", cx))
+            .tooltip(|_, cx| rf_ui::tooltip::label("Norvex Files HyperSearch", cx))
             .child(gpui::img(img).size(px(20.)).object_fit(ObjectFit::Contain))
             .into_any_element(),
     )
@@ -2535,7 +2535,7 @@ mod tests {
     #[test]
     fn pasted_file_and_folder_paths_find_the_exact_target_without_an_index() {
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let folder = std::env::temp_dir().join(format!("rustyfiles path test {} {stamp}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("Norvex Files path test {} {stamp}", std::process::id()));
         let file = folder.join("sample image.png");
         std::fs::create_dir(&folder).unwrap();
         std::fs::write(&file, []).unwrap();

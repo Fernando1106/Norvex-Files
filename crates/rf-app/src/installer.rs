@@ -12,15 +12,16 @@ use velopack::sources::{GithubSource, UpdateSource};
 use velopack::{VelopackAsset, VelopackAssetFeed};
 use velopack::{UpdateCheck, UpdateInfo, UpdateManager, VelopackApp};
 
-pub const REPO: &str = "https://github.com/gelenmedya/rustyfiles";
+/// This edition's own releases, not the original's.
+pub const REPO: &str = rf_settings::norvex::RELEASES;
 /// AppUserModelID of the installed app (Velopack names shortcuts "velopack.<pack id>").
-pub const APP_ID: &str = "velopack.rustyfiles";
+pub const APP_ID: &str = "velopack.norvexfiles";
 
 /// The id this copy's windows have on the taskbar: the portable copy's own, so that its windows neither group under the installed
 /// copy's pinned button nor start the installed copy from it (discussion 1208). Notifications keep [`APP_ID`], which is the one
 /// a shortcut is registered for.
 pub fn window_app_id() -> &'static str {
-    if rf_win::portable::data_dir().is_some() { "velopack.rustyfiles.portable" } else { APP_ID }
+    if rf_win::portable::data_dir().is_some() { "velopack.norvexfiles.portable" } else { APP_ID }
 }
 
 /// Whether a process started with this first argument may apply a waiting update as it starts. Velopack does that before any code
@@ -61,7 +62,7 @@ pub fn startup() {
     let dismissed = crate::settings::Settings::dismissed_update_only();
     let pending = dismissed.as_ref().and_then(|_| manager()).and_then(|um| um.get_update_pending_restart()).map(|asset| asset.Version);
     VelopackApp::build()
-        .set_auto_apply_on_startup(applies_update_at_start(first.as_deref(), rf_win::package::is_packaged(), pending.as_deref(), dismissed.as_deref()))
+        .set_auto_apply_on_startup(rf_settings::norvex::UPDATES && applies_update_at_start(first.as_deref(), rf_win::package::is_packaged(), pending.as_deref(), dismissed.as_deref()))
         // (an install registers nothing new by itself: what a new install may take over is asked in its first window, `ask_first_start`)
         .on_after_install_fast_callback(|_| after_install_or_update())
         .on_after_update_fast_callback(|_| {
@@ -83,8 +84,8 @@ fn after_install_or_update() {
     if rf_win::dialogs::starts_with_windows() {
         let _ = rf_win::dialogs::set_start_with_windows(&me, true);
     }
-    if rf_win::dialogs::starts_with_windows_as("DirectLook") {
-        let _ = rf_win::dialogs::set_start_with_windows_as("DirectLook", &me.with_file_name("directlook.exe"), &["--background"], true);
+    if rf_win::dialogs::starts_with_windows_as("Norvex DirectLook") {
+        let _ = rf_win::dialogs::set_start_with_windows_as("Norvex DirectLook", &me.with_file_name("directlook.exe"), &["--background"], true);
     }
     let _ = crate::dialog_registration(crate::DialogReg::Follow);
     // the icon the user chose for rustyfiles' shortcuts (the update wrote them with the default)
@@ -122,7 +123,7 @@ fn before_uninstall() {
         log::info!("uninstall: the Windows shell was given back to Explorer");
     }
     let none = Path::new("");
-    let _ = rf_win::dialogs::set_start_with_windows_as("DirectLook", none, &[], false);
+    let _ = rf_win::dialogs::set_start_with_windows_as("Norvex DirectLook", none, &[], false);
     let _ = rf_win::dialogs::set_start_with_windows(none, false);
     // Explorer's auto-hide, if the Dock turned it on, back to the user's own value
     if let Some(dir) = crate::settings::path().and_then(|p| p.parent().map(Path::to_path_buf)) {
@@ -174,7 +175,7 @@ static IMPORTANT: Mutex<Option<String>> = Mutex::new(None);
 /// The mark that makes a release an important one: a line in its release notes on GitHub, an HTML comment, so nobody reading the
 /// notes sees it. WHY (0.8.6 left the dock empty): an update was always
 /// announced the same quiet way, "ready, restart", which a fix for a broken dock should not be.
-pub const IMPORTANT_MARK: &str = "<!-- rustyfiles: important -->";
+pub const IMPORTANT_MARK: &str = "<!-- Norvex Files: important -->";
 
 /// Whether the downloaded `version` brings an important fix.
 pub fn is_important(version: &str) -> bool {
@@ -183,7 +184,8 @@ pub fn is_important(version: &str) -> bool {
 
 /// "0.8.7", "v0.8.7", "0.8.7-beta.1" as numbers (a pre-release counts as its version).
 fn version_parts(s: &str) -> Option<(u64, u64, u64)> {
-    let core = s.trim().trim_start_matches('v').split(['-', '+']).next()?;
+    // ("norvex-1.3.4": our releases' tags, see .github/workflows/norvex-release.yml)
+    let core = s.trim().trim_start_matches("norvex-").trim_start_matches('v').split(['-', '+']).next()?;
     let mut it = core.split('.').map(|x| x.parse::<u64>().ok());
     Some((it.next()??, it.next()??, it.next()??))
 }
@@ -209,7 +211,7 @@ fn learn_importance(target: &str) {
     let api = REPO.replace("https://github.com/", "https://api.github.com/repos/") + "/releases?per_page=15";
     let answer = agent
         .get(api)
-        .header("User-Agent", format!("rustyfiles/{}", version()))
+        .header("User-Agent", format!("norvexfiles/{}", version()))
         .header("Accept", "application/vnd.github+json")
         .call()
         .ok()
@@ -332,6 +334,9 @@ pub fn is_beta(version: &str) -> bool {
 }
 
 fn manager() -> Option<UpdateManager> {
+    if !rf_settings::norvex::UPDATES {
+        return None;
+    }
     // a beta or nightly copy follows at least its own channel (`UpdateChannel::effective`); pre-releases are asked for
     // whenever the channel is not Stable, and the feed is then narrowed to the channel's own releases
     let channel = update_channel().effective(env!("CARGO_PKG_VERSION"));
@@ -600,6 +605,9 @@ fn fetch(um: &UpdateManager, info: UpdateInfo) {
 pub fn spawn_checks(cx: &mut gpui::App, changed: impl Fn(&mut gpui::App) + 'static) {
     // test copies don't look for updates, unless they fake one (RUSTYFILES_FAKE_UPDATE)
     let fake = std::env::var_os("RUSTYFILES_FAKE_UPDATE").is_some();
+    if !rf_settings::norvex::UPDATES && !fake {
+        return;
+    }
     // the Store edition: the Store updates it, the checks below ask the Store (asked first, so that a test copy of the package says
     // so too)
     if rf_win::package::is_packaged() && !fake {
@@ -832,9 +840,9 @@ pub fn ask_first_start(cx: &mut gpui::App) {
 /// The first question's text. While Smart App Control is on it ends with a line about the Open / Save dialogs: it blocks their
 /// unsigned DLL inside browsers (issue 4165). The tick is left as it is; the user decides.
 fn first_start_message() -> String {
-    let base = crate::t!("Evet derseniz rustyfiles varsayılan dosya yöneticiniz olur: masaüstündeki klasörler, Win+E, Geri Dönüşüm Kutusu ve başka programların \"Klasörde göster\" komutu rustyfiles'ta açılır. İstediğiniz zaman Ayarlar'dan ya da Ana Sayfa'daki Hızlı kurulum'dan değiştirebilirsiniz.").to_string();
+    let base = crate::t!("Evet derseniz Norvex Files varsayılan dosya yöneticiniz olur: masaüstündeki klasörler, Win+E, Geri Dönüşüm Kutusu ve başka programların \"Klasörde göster\" komutu Norvex Files'ta açılır. İstediğiniz zaman Ayarlar'dan ya da Ana Sayfa'daki Hızlı kurulum'dan değiştirebilirsiniz.").to_string();
     if rf_win::smart_app_control::is_on() {
-        format!("{base}\n\n{}", crate::t!("Akıllı Uygulama Denetimi açık: \"Aç / Kaydet pencerelerinde rustyfiles\" işaretliyken tarayıcılarda indirmeler engellenebilir (rustyfiles imzalanana kadar)."))
+        format!("{base}\n\n{}", crate::t!("Akıllı Uygulama Denetimi açık: \"Aç / Kaydet pencerelerinde norvexfiles\" işaretliyken tarayıcılarda indirmeler engellenebilir (Norvex Files imzalanana kadar)."))
     } else {
         base
     }
@@ -844,14 +852,14 @@ fn first_start_question(dialogs: bool, window: &mut gpui::Window, cx: &mut gpui:
     let tick = std::rc::Rc::new(std::cell::Cell::new(dialogs));
     let picked = tick.clone();
     let yes = Button::new(crate::t!("Evet"), Kind::Primary, move |_, _, cx| {
-        log::warn!("first start: the user chose rustyfiles as the file manager (Open / Save dialogs: {})", picked.get());
+        log::warn!("first start: the user chose Norvex Files as the file manager (Open / Save dialogs: {})", picked.get());
         crate::suggest::open_folders_in_rustyfiles(picked.get(), cx);
         Ok(())
     });
     let later = Button::new(crate::t!("Şimdi değil"), Kind::Normal, |_, _, _| Ok(()));
-    let check = Check { label: crate::t!("Aç / Kaydet pencerelerinde rustyfiles").into(), note: "".into(), on: tick };
+    let check = Check { label: crate::t!("Aç / Kaydet pencerelerinde Norvex Files").into(), note: "".into(), on: tick };
     crate::prompt::show_with_checks(
-        crate::t!("Klasörler rustyfiles'ta açılsın mı?"),
+        crate::t!("Klasörler Norvex Files'ta açılsın mı?"),
         Some(first_start_message()),
         Vec::new(),
         vec![check],
@@ -965,6 +973,20 @@ mod tests {
         let body = agent.get("https://api.github.com/repos/gelenmedya/rustyfiles/releases?per_page=1").call().unwrap().body_mut().read_to_string().unwrap();
         println!("{} bytes", body.len());
         assert!(body.contains("releases.win.json"));
+    }
+
+    /// An update must never come from the original's releases (it would put rustyfiles in place of Norvex Files), and a copy built
+    /// without the release workflow's variable does not look for one.
+    #[test]
+    fn updates_come_from_our_own_releases_only() {
+        assert!(super::REPO.starts_with("https://github.com/") && !super::REPO.ends_with('/'));
+        assert!(!super::REPO.contains("gelenmedya"), "{}", super::REPO);
+        assert_eq!(rf_settings::norvex::UPDATES, option_env!("NORVEX_FILES_UPDATES").is_some());
+        if !rf_settings::norvex::UPDATES {
+            assert!(super::manager().is_none());
+        }
+        let release = [("norvex-1.3.5".to_string(), super::IMPORTANT_MARK.to_string())];
+        assert!(super::any_important(&release, "1.3.4", "1.3.5") && !super::any_important(&release, "1.3.5", "1.3.6"));
     }
 
     /// The patch step after a delta download has no percent: the card says the update is being

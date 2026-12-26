@@ -208,7 +208,7 @@ pub fn offer(cx: &mut App) {
     if let Some(v) = d.record {
         crate::settings::update(cx, |s| s.whats_new_seen = v);
     }
-    if !d.show {
+    if !d.show || !rf_settings::norvex::UPDATES || !rf_settings::norvex::NEWS {
         return;
     }
     *SINCE.lock().unwrap_or_else(|e| e.into_inner()) = d.since;
@@ -383,7 +383,7 @@ fn hero(p: &Palette, release: &Release, turkish: bool) -> AnyElement {
                 .gap_2()
                 .items_center()
                 .child(Icon::new(L::Sparkles).size(icon::MD).text_color(p.accent))
-                .child(div().text_sm().font_weight(FontWeight::MEDIUM).text_color(p.accent).child(format!("rustyfiles {}", release.version))),
+                .child(div().text_sm().font_weight(FontWeight::MEDIUM).text_color(p.accent).child(format!("Norvex Files {}", release.version))),
         )
         .child(div().text_3xl().font_weight(FontWeight::BOLD).whitespace_normal().child(release.title.shown(turkish).to_string()))
         .child(div().text_base().text_color(p.text_secondary).whitespace_normal().child(release.subtitle.shown(turkish).to_string()))

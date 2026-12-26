@@ -1,5 +1,5 @@
-//! The window shown while an update is applied: the installer's 3-D logo animation (the scene of
-//! tools/splash, as `splash.webp`: full colour, 2x, 30 frames a second) with a running bar,
+//! The window shown while an update is applied: the installer's logo animation (made by
+//! tools/norvex/make_splash.py, as `splash.webp`: full colour, 2x, 30 frames a second) with a running bar,
 //! instead of Velopack's plain "Installing update" box (its updater shows a splash image only
 //! when installing, not when applying an update).
 //!
@@ -22,7 +22,7 @@ const ANIMATION: &[u8] = include_bytes!("../assets/splash.webp");
 const W: f32 = 520.;
 const H: f32 = 300.;
 /// The bar's colour, as Setup.exe's (`--splashProgressColor`).
-const ORANGE: u32 = 0xff6a1a;
+const BAR: u32 = 0x12b5f0;
 const GIVE_UP: Duration = Duration::from_secs(120);
 
 struct Splash {
@@ -43,7 +43,7 @@ impl Render for Splash {
             // (a click puts it away: should the new window ever not be seen, nobody needs the Task Manager for this one)
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.quit())
             .children(self.frame.clone().map(|f| img(f).size_full().object_fit(ObjectFit::Cover)))
-            // how far is not known: a stretch of orange runs along the bottom
+            // how far is not known: a stretch of blue runs along the bottom
             .child(
                 div().absolute().left_0().right_0().bottom_0().h(px(4.)).bg(hsla(0., 0., 1., 0.08)).child(
                     div()
@@ -51,7 +51,7 @@ impl Render for Splash {
                         .top_0()
                         .bottom_0()
                         .w(px(W * 0.3))
-                        .bg(rgb(ORANGE))
+                        .bg(rgb(BAR))
                         .with_animation("run", Animation::new(Duration::from_millis(1400)).repeat(), |d, t| d.left(px(-W * 0.3 + t * W * 1.3))),
                 ),
             )
@@ -96,7 +96,7 @@ fn play(send: impl Fn(Arc<RenderImage>) -> bool) {
 /// installed place was looked at; a portable copy lives in a folder of its own, so its new window was never seen, and the splash
 /// stayed until its two minutes were up.
 fn installed_exe() -> Option<PathBuf> {
-    exe_from_args(std::env::args()).or_else(|| Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("rustyfiles").join("current").join("rustyfiles.exe")))
+    exe_from_args(std::env::args()).or_else(|| Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("norvexfiles").join("current").join("norvexfiles.exe")))
 }
 
 /// The `--exe=<path>` among the arguments.
@@ -199,9 +199,9 @@ pub fn run() {
 /// None when it could not be started: the update then shows Velopack's own progress box.
 pub fn launch() -> Option<std::process::Child> {
     let me = std::env::current_exe().ok()?;
-    let dir = std::env::temp_dir().join("rustyfiles-update");
+    let dir = std::env::temp_dir().join("norvexfiles-update");
     let _ = std::fs::create_dir_all(&dir);
-    let copy = dir.join("rustyfiles-update.exe");
+    let copy = dir.join("norvexfiles-update.exe");
     std::fs::copy(&me, &copy).ok()?;
     // The copy's working directory is the temporary folder, said here and not inherited: a copy that stood in the installed folder
     // kept the updater from renaming it, and the update gave up after ten tries (`rf_win::ownfolder` has the whole story; the
@@ -220,8 +220,8 @@ pub fn launch() -> Option<std::process::Child> {
 mod tests {
     #[test]
     fn the_splash_waits_for_the_exe_it_was_started_for() {
-        let args = ["x.exe", "--update-splash", r"--exe=D:\Tools\rustyfiles\current\rustyfiles.exe"].map(String::from);
-        assert_eq!(super::exe_from_args(args), Some(std::path::PathBuf::from(r"D:\Tools\rustyfiles\current\rustyfiles.exe")));
+        let args = ["x.exe", "--update-splash", r"--exe=D:\Tools\norvexfiles\current\norvexfiles.exe"].map(String::from);
+        assert_eq!(super::exe_from_args(args), Some(std::path::PathBuf::from(r"D:\Tools\norvexfiles\current\norvexfiles.exe")));
         assert_eq!(super::exe_from_args(["x.exe", "--update-splash"].map(String::from)), None);
     }
 

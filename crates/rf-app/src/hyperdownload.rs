@@ -57,7 +57,7 @@ pub fn register_host_with(settings: &crate::settings::Settings) {
     let host = host_file(settings, &data, me.as_deref());
     let _ = std::fs::write(dir.join("host.json"), serde_json::to_vec_pretty(&host).unwrap_or_default());
     let origins: Vec<String> = EXTENSION_IDS.iter().map(|id| format!("chrome-extension://{id}/")).collect();
-    let manifest = json!({ "name": HOST_NAME, "description": "hyperdownload, the download manager of rustyfiles", "path": exe, "type": "stdio", "allowed_origins": origins });
+    let manifest = json!({ "name": HOST_NAME, "description": "hyperdownload, the download manager of Norvex Files", "path": exe, "type": "stdio", "allowed_origins": origins });
     let manifest_path = dir.join("native-host.json");
     // a copy with settings of its own (a test copy) never points the user's browsers at its add-on
     let test_copy = std::env::var_os("RUSTYFILES_CONFIG_DIR").is_some_and(|d| !d.is_empty());
@@ -811,10 +811,10 @@ mod tests {
         let data = Path::new("data-folder");
         let mut s = crate::settings::Settings::default();
         s.hd_downloads = "chosen-folder".into();
-        let host = host_file(&s, data, Some(Path::new("rustyfiles.exe")));
+        let host = host_file(&s, data, Some(Path::new("norvexfiles.exe")));
         assert_eq!(host["downloads"], json!("chosen-folder"));
         assert_eq!(host["data"], json!("data-folder"));
-        assert_eq!(host["rustyfiles"], json!("rustyfiles.exe"));
+        assert_eq!(host["rustyfiles"], json!("norvexfiles.exe"));
         // none chosen: Windows' Downloads folder (or the data folder where Windows names none), never an empty text
         s.hd_downloads = "  ".into();
         let host = host_file(&s, data, None);

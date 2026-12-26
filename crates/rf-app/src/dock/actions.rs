@@ -22,12 +22,12 @@ pub(crate) fn run_rustyfiles(args: Vec<String>) {
         let exe = match std::env::current_exe() {
             Ok(e) => e,
             Err(e) => {
-                log::warn!("dock: cannot find rustyfiles.exe: {e}");
+                log::warn!("dock: cannot find norvexfiles.exe: {e}");
                 return;
             }
         };
         if let Err(e) = std::process::Command::new(exe).args(&args).spawn() {
-            log::warn!("dock: cannot start rustyfiles {args:?}: {e}");
+            log::warn!("dock: cannot start Norvex Files {args:?}: {e}");
         }
     });
 }

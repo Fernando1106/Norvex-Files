@@ -66,7 +66,7 @@ pub fn deliver(message: Option<&str>, pipe_allowed: bool, send: impl FnOnce(&str
     match start() {
         Ok(()) => Delivery::Started,
         Err(e) => {
-            log::warn!("desktop: could not hand a folder to rustyfiles: {e}");
+            log::warn!("desktop: could not hand a folder to Norvex Files: {e}");
             Delivery::Failed
         }
     }
@@ -121,7 +121,7 @@ pub fn open_location(parsing_name: Option<&str>, loc: Location, cx: &mut App) {
         );
         if tracing() {
             log::warn!("open-trace: {how:?}; thread up after {} us, handed over after {} us (from the double click being handled)", on_thread.as_micros(), asked.elapsed().as_micros());
-            mark(if how == Delivery::Started { "host: rustyfiles.exe was started (the window comes after its own start-up: RUSTYFILES_TRACE_START=1 in its environment shows it)" } else { "host: handed over" });
+            mark(if how == Delivery::Started { "host: norvexfiles.exe was started (the window comes after its own start-up: RUSTYFILES_TRACE_START=1 in its environment shows it)" } else { "host: handed over" });
         }
     });
     if let Err(e) = spawned {
