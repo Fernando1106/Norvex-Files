@@ -58,6 +58,8 @@ git tag norvex-1.3.4
 git push origin norvex-1.3.4
 ```
 
+El texto con los enlaces de descarga que sale en cada versión está en `.github/release-notes.md`.
+
 Cada versión debe tener un número mayor que la anterior, o la publicación se detiene. Las copias instaladas la reciben solas: miran al
 poco de abrirse y después cada dos horas, y se aplica al reiniciar el programa. Una etiqueta con guion (`norvex-1.3.5-beta.1`) sale
 como beta y solo la reciben quienes las hayan pedido en Ajustes.

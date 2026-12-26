@@ -4,7 +4,11 @@
 
 # Norvex Files
 
-Explorador de archivos rápido para Windows 10 y 11, de la familia [Norvex](https://github.com/Fernando1106/Norvex).
+Explorador de archivos rápido para Windows 10 y 11, de la familia Norvex.
+
+### [⬇ Descargar instalador](https://github.com/Fernando1106/Norvex-Files/releases/latest/download/norvexfiles-win-Setup.exe)
+
+[Descargar portable](https://github.com/Fernando1106/Norvex-Files/releases/latest/download/norvexfiles-win-Portable.zip) · [Todas las versiones](../../../releases)
 
 </div>
 
@@ -14,12 +18,14 @@ respaldado por su autor: los problemas de esta edición se cuentan aquí, no en 
 
 ## Instalar
 
-En [Releases](../../../releases/latest):
+| | Instalador | Portable, sin instalar |
+|---|---|---|
+| **La mayoría de los equipos** (Intel, AMD) | [Descargar](https://github.com/Fernando1106/Norvex-Files/releases/latest/download/norvexfiles-win-Setup.exe) | [Descargar](https://github.com/Fernando1106/Norvex-Files/releases/latest/download/norvexfiles-win-Portable.zip) |
+| **Equipos ARM** (Snapdragon) | [Descargar](https://github.com/Fernando1106/Norvex-Files/releases/latest/download/norvexfiles-win-arm64-Setup.exe) | [Descargar](https://github.com/Fernando1106/Norvex-Files/releases/latest/download/norvexfiles-win-arm64-Portable.zip) |
 
-- `norvexfiles-win-Setup.exe`: la mayoría de los equipos.
-- `norvexfiles-win-arm64-Setup.exe`: equipos con procesador ARM (Snapdragon).
+Si no sabes cuál, elige el instalador de la primera fila. El portable se descomprime y se abre con `Norvex Files.exe`.
 
-Se instala solo para tu usuario, sin permisos de administrador, y se actualiza desde esta misma página.
+El instalador lo pone solo para tu usuario, sin permisos de administrador, y se actualiza desde esta misma página.
 
 El instalador no lleva firma digital, así que Windows puede avisar de que el editor es desconocido.
 
