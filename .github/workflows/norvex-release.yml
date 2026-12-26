@@ -166,12 +166,13 @@ jobs:
           foreach ($arch in 'x64', 'arm64') {
             $channel = if ($arch -eq 'x64') { 'win' } else { 'win-arm64' }
             $z = [IO.Compression.ZipFile]::OpenRead((Resolve-Path "Releases/$arch/norvexfiles-$channel-Portable.zip"))
-            $e = $z.Entries | Where-Object FullName -eq 'norvexfiles.exe'
-            if (-not $e) { throw "${arch}: the portable zip has no norvexfiles.exe at its root" }
+            # (Velopack names it after --packTitle, not after the program)
+            $e = $z.Entries | Where-Object FullName -eq 'Norvex Files.exe'
+            if (-not $e) { throw "${arch}: the portable zip has no 'Norvex Files.exe' at its root, only: $(($z.Entries.FullName | Where-Object { $_ -notmatch '[\\/]' }) -join ', ')" }
             $tmp = New-TemporaryFile
             [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $tmp.FullName, $true)
             $z.Dispose()
-            if ((Get-FileHash $tmp.FullName).Hash -ne (Get-FileHash "files/files-$arch/launcher/norvexfiles-launcher.exe").Hash) { throw "${arch}: the root norvexfiles.exe is not our launcher" }
+            if ((Get-FileHash $tmp.FullName).Hash -ne (Get-FileHash "files/files-$arch/launcher/norvexfiles-launcher.exe").Hash) { throw "${arch}: the root 'Norvex Files.exe' is not our launcher" }
           }
       - name: Leave the installers as a download (run by hand)
         if: github.ref_type != 'tag'
