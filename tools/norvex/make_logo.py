@@ -8,6 +8,7 @@ which draws the icon from a vector logo; ours is a picture, so the SVG files onl
 import base64
 import io
 import pathlib
+import struct
 import subprocess
 import sys
 
@@ -35,6 +36,26 @@ def scaled(logo, size):
     return out
 
 
+def frame(image):
+    """One size as Windows' own icon format has it: the pixels, bottom row first, and then the transparency mask (one bit a
+    pixel). Pillow leaves the mask out, and Velopack drops such a size without a word: the installer had no icon at all."""
+    size = image.width
+    a = np.asarray(image)[::-1]
+    mask = np.packbits(a[..., 3] == 0, axis=1)
+    mask = np.pad(mask, ((0, 0), (0, -mask.shape[1] % 4)))
+    header = struct.pack("<IiiHHIIiiII", 40, size, size * 2, 1, 32, 0, size * size * 4 + mask.size, 0, 0, 0, 0)
+    return header + a[..., [2, 1, 0, 3]].tobytes() + mask.tobytes()
+
+
+def ico(images):
+    frames = [frame(i) for i in images]
+    out, at = struct.pack("<HHH", 0, 1, len(frames)), 6 + 16 * len(frames)
+    for image, data in zip(images, frames):
+        out += struct.pack("<BBBBHHII", image.width % 256, image.width % 256, 0, 0, 1, 32, len(data), at)
+        at += len(data)
+    return out + b"".join(frames)
+
+
 def svg(logo, size, what):
     data = io.BytesIO()
     scaled(logo, size).save(data, "PNG", optimize=True)
@@ -49,8 +70,7 @@ def svg(logo, size, what):
 def main():
     logo = Image.open(HERE / "logo.png").convert("RGBA")
     images = [scaled(logo, s) for s in SIZES]
-    # plain BMP frames, as tools/make_icon.py: every Windows API and tool reads them
-    images[-1].save(ASSETS / "rustyfiles.ico", sizes=[(s, s) for s in SIZES], append_images=images[:-1], bitmap_format="bmp")
+    (ASSETS / "rustyfiles.ico").write_bytes(ico(images))
     images[-1].save(ASSETS / "rustyfiles.png", optimize=True)
     (ASSETS / "rustyfiles.svg").write_text(svg(logo, 256, ""), encoding="utf-8", newline="\n")
     (ASSETS / "rustyfiles-small.svg").write_text(svg(logo, 128, ", for small badges"), encoding="utf-8", newline="\n")

@@ -174,6 +174,18 @@ jobs:
             $z.Dispose()
             if ((Get-FileHash $tmp.FullName).Hash -ne (Get-FileHash "files/files-$arch/launcher/norvexfiles-launcher.exe").Hash) { throw "${arch}: the root 'Norvex Files.exe' is not our launcher" }
           }
+      - name: Look for the logo in the installers
+        # Velopack drops an icon it cannot read without a word, and the installer then shows none. The largest size stands in
+        # Setup.exe as it is in the .ico. Only a warning: the installer works without it.
+        shell: python
+        run: |
+          import struct
+          ico = open("crates/rf-app/assets/rustyfiles.ico", "rb").read()
+          count = struct.unpack("<H", ico[4:6])[0]
+          size, at = struct.unpack("<II", ico[6 + 16 * (count - 1) + 8 : 6 + 16 * count])
+          for setup in ("Releases/x64/norvexfiles-win-Setup.exe", "Releases/arm64/norvexfiles-win-arm64-Setup.exe"):
+              found = ico[at : at + size] in open(setup, "rb").read()
+              print(f"{setup} has the logo" if found else f"::warning::{setup} has no logo")
       - name: Leave the installers as a download (run by hand)
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
