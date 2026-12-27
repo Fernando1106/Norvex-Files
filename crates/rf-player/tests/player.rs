@@ -67,3 +67,32 @@ fn looping_restarts() {
     let s = p.state();
     assert!(!s.ended && s.playing && s.position < 0.5, "{s:?}");
 }
+
+#[test]
+fn another_speed_moves_the_clock_and_still_ends() {
+    // with sound (the audio clock, through the stretcher) and without (the wall clock)
+    for name in ["silent.mp3", "h264.mp4"] {
+        let media = open(&data(name)).unwrap();
+        let length = media.duration();
+        let mut p = Player::new(media, Box::new(NullSink::new(48000, 2)));
+        p.set_speed(2.0);
+        let t = Instant::now();
+        p.play();
+        wait_until(|| p.state().ended, (length * 1000.0) as u64 + 2000);
+        let took = t.elapsed().as_secs_f64();
+        assert!(p.state().ended, "{name}: stuck at {:?} of {length}", p.state());
+        assert!(took < length * 0.5 + 0.35 && took > length * 0.4, "{name}: {length} s took {took} s at 2×");
+    }
+}
+
+#[test]
+fn changing_the_speed_while_playing_keeps_the_place() {
+    let mut p = Player::new(open(&data("silent.mp3")).unwrap(), Box::new(NullSink::new(48000, 2)));
+    p.play();
+    wait_until(|| p.state().position > 0.2, 1000);
+    let before = p.state().position;
+    p.set_speed(0.5);
+    std::thread::sleep(Duration::from_millis(60));
+    let after = p.state().position;
+    assert!(after >= before - 0.02 && after < before + 0.12, "{before} → {after}");
+}

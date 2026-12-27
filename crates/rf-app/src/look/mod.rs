@@ -214,6 +214,11 @@ impl LookManager {
         }
     }
 
+    /// The open preview comes to the front with the keyboard (see `Msg::Play`).
+    pub fn take_keyboard(cx: &mut App) {
+        Self::with_active(cx, |_, window, _| window.activate_window());
+    }
+
     /// Two files side by side (Space on two selected files in rustyfiles): in the open window,
     /// else in a new one.
     pub fn compare(left: PathBuf, right: PathBuf, cx: &mut App) {

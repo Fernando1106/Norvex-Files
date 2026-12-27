@@ -12,6 +12,8 @@ El aviso de copyright original está en [LICENSE](LICENSE) y debe acompañar a c
 - **Sin barra, menú Inicio, escritorio ni modo sin Explorador**: de eso se encarga Norvex.
 - **Actualizaciones propias**: el actualizador solo mira en `Fernando1106/Norvex-Files`, nunca en el del original, que instalaría
   rustyfiles encima. Está apagado en todo lo que se compila a mano (ver "Publicar una versión").
+- **Reproductor de vídeo propio en DirectLook** (`look/viewers/video/controls.rs`): línea de tiempo con miniaturas, volumen, velocidad
+  (`rf-player/src/stretch.rs`), repetir, pantalla completa y teclas. El doble clic lo abre si se activa "Abrir vídeos en DirectLook".
 - **Sin enlaces a la comunidad ni peticiones de apoyo del autor original**. "Acerca de" lo acredita y enlaza a su proyecto.
 
 El diseño y las funciones de archivos son los del original. Las opciones están en `crates/rf-settings/src/norvex.rs`.
@@ -54,8 +56,8 @@ empiezan por `norvex-`.
 2. **Publicar:** subir una etiqueta con el número de versión.
 
 ```powershell
-git tag norvex-1.3.4
-git push origin norvex-1.3.4
+git tag norvex-1.3.5
+git push origin norvex-1.3.5
 ```
 
 El texto con los enlaces de descarga que sale en cada versión está en `.github/release-notes.md`.

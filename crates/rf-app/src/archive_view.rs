@@ -982,13 +982,22 @@ const LOOK_FOLLOW_MAX: u64 = 64 << 20;
 /// Sends a DirectLook message for `path`. An item inside an archive is extracted first (in the
 /// background) and DirectLook gets the real file; `follow` (selection moved) skips big members.
 pub fn look_send(path: PathBuf, size: u64, follow: bool) {
-    use crate::look::ipc::{Msg, send};
+    use crate::look::ipc::Msg;
+    look_send_as(path, size, follow, if follow { Msg::Follow } else { Msg::Toggle });
+}
+
+/// [`look_send`] for a video opened with a double click (`Msg::Play`).
+pub fn look_play(path: PathBuf, size: u64) {
+    look_send_as(path, size, false, crate::look::ipc::Msg::Play);
+}
+
+fn look_send_as(path: PathBuf, size: u64, follow: bool, msg: fn(PathBuf) -> crate::look::ipc::Msg) {
+    use crate::look::ipc::send;
     if !follow {
         // Grant foreground permission synchronously before spawning archive extraction so DirectLook
         // can still take focus once the preview opens (issue 4445).
         rf_win::look::win::allow_any_foreground();
     }
-    let msg = move |p: PathBuf| if follow { Msg::Follow(p) } else { Msg::Toggle(p) };
     if path.exists() || split(&path).is_none() {
         send(msg(path), !follow);
         return;

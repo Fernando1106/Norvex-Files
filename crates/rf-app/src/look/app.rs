@@ -137,6 +137,11 @@ fn handle(msg: Msg, cx: &mut App) {
                 super::system::show_filtered(p, ShowOpts::default(), cx);
             }
         },
+        Msg::Play(p) => {
+            super::system::app_source(cx);
+            super::system::show_filtered(p, ShowOpts::default(), cx);
+            LookManager::take_keyboard(cx);
+        }
         Msg::Follow(p) => {
             if LookManager::is_visible(cx) {
                 LookManager::switch(p, cx);

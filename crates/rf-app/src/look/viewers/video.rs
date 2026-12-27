@@ -17,13 +17,15 @@ use gpui::*;
 use rf_ui::{FluentBuilder as _, h_flex, v_flex};
 use rf_player::{AudioSink, Player, PlayerState};
 
+mod controls;
+
 use super::rd_video;
 use crate::look::viewer::{Prepared, Probe, Viewer};
 use crate::look::config::LookSettings;
 use crate::t;
 
 /// Kontroller fare durunca bu kadar sonra gizlenir.
-const HIDE_AFTER: Duration = Duration::from_millis(1500);
+const HIDE_AFTER: Duration = Duration::from_millis(2000);
 /// Oynatma döngüsünün yoklama aralığı.
 const TICK: Duration = Duration::from_millis(8);
 /// While the timeline is dragged the player is sent a new position at most this often (every
@@ -83,11 +85,11 @@ pub struct VideoViewer {
     opened: Option<Opened>,
 }
 
-/// The window a video asks for: its picture (pixel aspect applied) with the title bar above and
-/// the controls below, which the video's own window must not cover.
-fn video_window(width: u32, height: u32, par: (u32, u32)) -> (f32, f32) {
+/// The window a video asks for: its picture (pixel aspect applied) with the title bar above and, on the rustdecoder route,
+/// the controls `below`, which the video's own window must not cover.
+fn video_window(width: u32, height: u32, par: (u32, u32), below: f32) -> (f32, f32) {
     let par = if par.1 > 0 { par.0 as f32 / par.1 as f32 } else { 1.0 };
-    ((width as f32 * par).max(320.0), (height as f32).max(180.0) + f32::from(crate::theme::TITLEBAR_H) + 48.0)
+    ((width as f32 * par).max(320.0), (height as f32).max(180.0) + f32::from(crate::theme::TITLEBAR_H) + below)
 }
 
 /// The route a file plays by and the window it asks for.
@@ -134,7 +136,7 @@ fn open_media(path: &std::path::Path) -> Opened {
                 // video was drawn a third as wide inside a 16:9 box in the middle of a tall window)
                 let par = if v.par.1 > 0 { v.par.0 as f32 / v.par.1 as f32 } else { 1.0 };
                 let dims = ((v.width as f32 * par).max(1.0), (v.height as f32).max(1.0));
-                (Kind::Mf(Some(dims)), Prepared::new(video_window(v.width, v.height, v.par), name))
+                (Kind::Mf(Some(dims)), Prepared::new(video_window(v.width, v.height, v.par, 0.0), name))
             }
             Some(v) => {
                 let par = if v.par.1 > 0 { v.par.0 as f32 / v.par.1 as f32 } else { 1.0 };
@@ -156,7 +158,7 @@ fn open_media(path: &std::path::Path) -> Opened {
             // Sony camera's MP4 whose 'fl32' audio entry is longer than its table): without them the window and the video's
             // rectangle were 16:9, and a vertical 4K clip was drawn a third as wide with black around it
             match rd_video::probe(path) {
-                Some(p) => (Kind::Mf(Some((p.width as f32, p.height as f32))), Prepared::new(video_window(p.width, p.height, (1, 1)), name)),
+                Some(p) => (Kind::Mf(Some((p.width as f32, p.height as f32))), Prepared::new(video_window(p.width, p.height, (1, 1), 0.0), name)),
                 None => (Kind::Mf(None), Prepared::new((960.0, 540.0), name)),
             }
         }
@@ -168,7 +170,7 @@ fn open_media(path: &std::path::Path) -> Opened {
         Kind::Video(_) | Kind::Mf(_) if rd_video::enabled() => match rd_video::probe(path) {
             Some(p) => {
                 log::info!("look: rustdecoder route for {}: {} {}x{}", path.display(), p.codec, p.width, p.height);
-                let size = video_window(p.width, p.height, (1, 1));
+                let size = video_window(p.width, p.height, (1, 1), controls::BAR_H);
                 Opened(Kind::Rd(Box::new(kind), p), Prepared::new(size, super::file_name(path)))
             }
             None => {
@@ -209,6 +211,9 @@ impl Viewer for VideoViewer {
     }
     fn render(&mut self, _window: &mut Window, _cx: &mut App) -> AnyElement {
         self.view.as_ref().map_or_else(|| div().into_any_element(), |v| v.clone().into_any_element())
+    }
+    fn on_key(&mut self, key: &str, mods: &Modifiers, window: &mut Window, cx: &mut App) -> bool {
+        self.view.as_ref().is_some_and(|v| v.update(cx, |v, cx| v.key(key, mods, window, cx)))
     }
     fn cleanup(&mut self) {
         self.view = None;
@@ -290,6 +295,19 @@ fn clock(t: f64) -> String {
     if t >= 3600 { format!("{}:{:02}:{:02}", t / 3600, t / 60 % 60, t % 60) } else { format!("{}:{:02}", t / 60, t % 60) }
 }
 
+#[cfg(windows)]
+fn screen_rect(r: [i32; 4]) -> windows::Win32::Foundation::RECT {
+    windows::Win32::Foundation::RECT { left: r[0], top: r[1], right: r[2], bottom: r[3] }
+}
+#[cfg(not(windows))]
+fn screen_rect(r: [i32; 4]) -> [i32; 4] {
+    r
+}
+
+/// What a double click may open in DirectLook ("Open videos in DirectLook"): videos by their extension. Not `.ts`, which is
+/// TypeScript far more often than a recording.
+pub(crate) const EXTENSIONS: &[&str] = &["mp4", "m4v", "mov", "mkv", "webm", "avi", "wmv", "mpg", "mpeg", "m2ts", "mts", "3gp"];
+
 fn bgra_image(w: u32, h: u32, data: Vec<u8>) -> Option<Arc<RenderImage>> {
     let buf = image::RgbaImage::from_raw(w, h, data)?;
     Some(Arc::new(RenderImage::new(vec![image::Frame::new(buf)])))
@@ -312,7 +330,23 @@ pub struct MediaView {
     volume: f32,
     muted: bool,
     looping: bool,
+    /// 1.0 = as recorded; every file starts with it.
+    speed: f32,
     controls: bool,
+    /// The controls' menu (speed, repeat, the default app) is open.
+    menu: bool,
+    /// Where the pointer is on the timeline (0..1).
+    hover: Option<f32>,
+    thumb: controls::Thumb,
+    volume_bar: Rc<Cell<Option<Bounds<Pixels>>>>,
+    volume_drag: bool,
+    /// What a key or a click on the picture just did, shown over it; the number starts its fade anew.
+    flash: Option<controls::Flash>,
+    flash_gen: usize,
+    /// The parts cut out of the Media Foundation window for the controls (screen pixels).
+    mf_holes: Vec<[i32; 4]>,
+    /// See `controls::played_out`.
+    mf_near_end: bool,
     hovered_controls: bool,
     bar: Rc<Cell<Option<Bounds<Pixels>>>>,
     /// Where this view is in the window (below the title bar when that is not an overlay): the
@@ -376,7 +410,17 @@ impl MediaView {
             volume,
             muted: false,
             looping,
+            speed: 1.0,
             controls: true,
+            menu: false,
+            hover: None,
+            thumb: Default::default(),
+            volume_bar: Default::default(),
+            volume_drag: false,
+            flash: None,
+            flash_gen: 0,
+            mf_holes: Vec::new(),
+            mf_near_end: false,
             hovered_controls: false,
             bar: Default::default(),
             area: Default::default(),
@@ -418,7 +462,7 @@ impl MediaView {
                 rf_win::preview_host::detach_for_hide();
                 rf_win::sta::run_preview(|_| rf_win::preview_host::hide());
             }
-            for img in [v.image.take(), v.previous.take(), v.cover.take()].into_iter().flatten() {
+            for img in [v.image.take(), v.previous.take(), v.cover.take(), v.thumb.image.take(), v.thumb.previous.take()].into_iter().flatten() {
                 cx.drop_image(img, None);
             }
         })
@@ -679,6 +723,9 @@ impl MediaView {
         // the volume and mute the window was opened with (the heavy clips of a game recorder take this route and had
         // no volume control at all)
         self.push_mf_sound();
+        // (the speed the last video was left at is not this one's)
+        let speed = self.speed;
+        rf_win::sta::run_preview(move |_| rf_win::preview_host::media_set_speed(speed));
         let (tx, mut rx) = futures::channel::mpsc::unbounded();
         rf_win::preview_host::set_media_events(move |e| {
             let _ = tx.unbounded_send(e);
@@ -694,7 +741,10 @@ impl MediaView {
                             if let Some(s) = &mut v.mf_state {
                                 s.playing = playing;
                             }
+                            v.show_controls(cx);
                         }
+                        MediaEvent::PointerMoved => v.show_controls(cx),
+                        MediaEvent::Wheel(n) => v.step_volume(0.05 * f32::from(n), cx),
                         MediaEvent::DoubleClick => v.want_fullscreen = true,
                     }
                     cx.notify();
@@ -716,6 +766,13 @@ impl MediaView {
             });
             let st = rx.await.ok().flatten();
             let gone = this.update(cx, |v, cx| {
+                // (Windows' player has no repeat of its own)
+                if controls::played_out(&mut v.mf_near_end, st) && v.looping {
+                    // (stopped at its end, it plays from the start; a jump sent with it left it stopped)
+                    rf_win::sta::run_preview(|_| {
+                        rf_win::preview_host::media_toggle();
+                    });
+                }
                 v.mf_state = st;
                 // Media Foundation de açamadıysa (süre gelmedi): oynatıcı kapanır, açıklama gösterilir
                 if v.failed.is_none() && v.opened_at.elapsed() > v.mf_wait && st.is_none_or(|s| s.duration <= 0.0) {
@@ -738,9 +795,10 @@ impl MediaView {
         self._hide = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(HIDE_AFTER).await;
             let _ = this.update(cx, |v, cx| {
-                // (hover is not reported while the timeline is dragged: the drag keeps them up)
-                if !v.hovered_controls && v.scrub.is_none() && v.video && !v.mf {
+                // (hover is not reported while the timeline is dragged: the drag keeps them up; a paused video keeps them too)
+                if v.controls && v.may_hide() {
                     v.controls = false;
+                    v.hover = None;
                     cx.notify();
                 }
             });
@@ -843,7 +901,17 @@ impl MediaView {
     }
 
     fn set_volume(&mut self, v: f32, cx: &mut Context<Self>) {
-        self.volume = v.clamp(0.0, 1.0);
+        self.apply_volume(v, cx);
+        crate::look::config::update(cx, |s| s.look_volume = self.volume);
+    }
+
+    /// The volume without the settings file (the slider while it is dragged).
+    fn apply_volume(&mut self, v: f32, cx: &mut Context<Self>) {
+        // (moving the volume of a muted video is asking to hear it)
+        if self.muted {
+            self.set_muted(false, cx);
+        }
+        self.volume = if v.is_finite() { v.clamp(0.0, 1.0) } else { 1.0 };
         if let Some(p) = &mut self.player {
             p.set_volume(self.volume);
         }
@@ -851,145 +919,7 @@ impl MediaView {
             rd.set_volume(self.volume);
         }
         self.push_mf_sound();
-        crate::look::config::update(cx, |s| s.look_volume = self.volume);
         cx.notify();
-    }
-
-    fn render_controls(&self, light_text: bool, cx: &mut Context<Self>) -> AnyElement {
-        let (playing, pos, dur) = if self.rd_mode {
-            self.rd_state.as_ref().map_or((false, 0.0, 0.0), |s| (s.playing, s.position, s.duration))
-        } else if self.mf {
-            self.mf_state.map_or((false, 0.0, 0.0), |s| (s.playing, s.position, s.duration))
-        } else {
-            (self.state.playing, self.state.position, self.state.duration)
-        };
-        let reported = if dur > 0.0 { (pos / dur).clamp(0.0, 1.0) } else { 0.0 };
-        // the pointer's place while dragging; after a jump its target, until the player is there
-        let held = self.seek_hold.filter(|(f, at)| at.elapsed() < SEEK_HOLD && (reported - f).abs() > 0.01).map(|(f, _)| f);
-        let shown = self.scrub.or(held).unwrap_or(reported);
-        let pos = if self.scrub.is_some() || held.is_some() { shown * dur } else { pos };
-        let frac = shown as f32;
-        let scrubbing = self.scrub.is_some();
-        // (paused only for the drag: the button keeps saying what happens when it ends)
-        let playing = playing || self.scrub_resume;
-        let fg: Hsla = if light_text { white().into() } else { rgb(0x1a1a1a).into() };
-        let track: Hsla = if light_text { hsla(0., 0., 1., 0.3) } else { hsla(0., 0., 0., 0.2) };
-        let accent = cx.global::<rf_ui::Theme>().accent;
-        let bar = self.bar.clone();
-        let btn = |id: &'static str, icon: L, active: bool| {
-            div()
-                .id(id)
-                .size(px(30.))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(px(6.))
-                .when(active, |d| d.bg(hsla(0., 0., 1., 0.18)))
-                .hover(|s| s.bg(hsla(0., 0., 1., 0.12)))
-                .child(Icon::new(icon).size(icon::MD).text_color(fg))
-        };
-        h_flex()
-            .id("look-media-controls")
-            .w_full()
-            .gap_2()
-            .px_3()
-            .py_2()
-            .items_center()
-            .text_color(fg)
-            .text_xs()
-            .on_hover(cx.listener(|v, h: &bool, _, _| v.hovered_controls = *h))
-            // A press on the controls stops here. The picture behind them toggles play on every
-            // press: reaching it, a click on the pause button paused on the press and played
-            // again on the release, and the loop and mute buttons paused the video too.
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(btn("media-play", if playing { L::Pause } else { L::Play }, false).on_click(cx.listener(|v, _, _, cx| v.toggle_play(cx))))
-            .child(div().w(px(84.)).flex_shrink_0().child(format!("{} / {}", clock(pos), clock(dur))))
-            .child(
-                div()
-                    .id("media-seek")
-                    .flex_1()
-                    .h(px(18.))
-                    .flex()
-                    .items_center()
-                    .cursor_pointer()
-                    .child({
-                        let bar = bar.clone();
-                        canvas(move |b, _, _| bar.set(Some(b)), |_, _, _, _| {}).absolute().size_full()
-                    })
-                    .group("media-seek")
-                    .child(
-                        div()
-                            .relative()
-                            .w_full()
-                            .h(px(4.))
-                            .rounded(px(2.))
-                            .bg(track)
-                            .child(div().h_full().w(relative(frac)).rounded(px(2.)).bg(accent))
-                            // the handle: there while the pointer is on the timeline or drags it
-                            .child(
-                                div()
-                                    .absolute()
-                                    .top(px(-4.))
-                                    .left(relative(frac))
-                                    .ml(px(-6.))
-                                    .size(px(12.))
-                                    .rounded_full()
-                                    .bg(fg)
-                                    .when(!scrubbing, |d| d.opacity(0.).group_hover("media-seek", |s| s.opacity(1.))),
-                            ),
-                    )
-                    .on_mouse_down(MouseButton::Left, cx.listener(move |v, ev: &MouseDownEvent, _, cx| {
-                        if let Some(b) = bar.get() {
-                            v.scrub_to((f32::from(ev.position.x - b.origin.x) / f32::from(b.size.width).max(1.0)) as f64, cx);
-                        }
-                        cx.stop_propagation();
-                    }))
-                    // dragging: the moves keep coming when the pointer leaves the thin bar (and
-                    // the window); the button going up anywhere ends it
-                    .on_drag(SeekDrag, |_, _, _, cx| cx.new(|_| SeekGhost))
-                    .on_drag_move(cx.listener(|v, ev: &DragMoveEvent<SeekDrag>, _, cx| {
-                        if v.scrub.is_none() {
-                            return;
-                        }
-                        if ev.event.pressed_button != Some(MouseButton::Left) {
-                            v.end_scrub(cx);
-                            return;
-                        }
-                        let b = ev.bounds;
-                        v.scrub_to((f32::from(ev.event.position.x - b.origin.x) / f32::from(b.size.width).max(1.0)) as f64, cx);
-                    }))
-                    .on_mouse_up(MouseButton::Left, cx.listener(|v, _: &MouseUpEvent, _, cx| v.end_scrub(cx)))
-                    .on_mouse_up_out(MouseButton::Left, cx.listener(|v, _: &MouseUpEvent, _, cx| v.end_scrub(cx))),
-            )
-            .when(!self.mf, |d| {
-                d.child(btn("media-loop", L::RotateCw, self.looping).on_click(cx.listener(|v, _, _, cx| {
-                    v.looping = !v.looping;
-                    if let Some(p) = &mut v.player {
-                        p.set_loop(v.looping);
-                    }
-                    if let Some(rd) = &v.rd {
-                        rd.set_looping(v.looping);
-                    }
-                    let on = v.looping;
-                    crate::look::config::update(cx, |s| s.look_loop = on);
-                    cx.notify();
-                })))
-            })
-            // (also on the Media Foundation route: a 1440p120 recording from a game recorder takes it, and had no volume at all)
-            .child(btn("media-mute", if self.muted { L::Minus } else { L::Music }, self.muted).on_click(cx.listener(|v, _, _, cx| {
-                v.muted = !v.muted;
-                let m = v.muted;
-                if let Some(p) = &mut v.player {
-                    p.set_mute(m);
-                }
-                if let Some(rd) = &v.rd {
-                    rd.set_muted(m);
-                }
-                v.push_mf_sound();
-                cx.notify();
-            })))
-            .child(div().w(px(34.)).text_right().child(format!("{:.0}%", self.volume * 100.0)))
-            .into_any_element()
     }
 }
 
@@ -1027,7 +957,6 @@ impl Render for MediaView {
         // GPU stretching the picture (a 1080p clip full screen on 4K was scaled to 33 MB a frame)
         let k = ((vw / (dw * scale)).min(vh / (dh * scale))).min(1.0);
         self.target = (((dw * scale * k) as u32).max(2), ((dh * scale * k) as u32).max(2));
-        let controls = self.controls || self.mf;
         if std::mem::take(&mut self.want_fullscreen) {
             window.toggle_fullscreen();
         }
@@ -1049,28 +978,34 @@ impl Render for MediaView {
                     ScrollDelta::Lines(l) => l.y / 3.0,
                     // (a wheel set to one screen at a time: a page is one notch of volume)
                 };
-                v.set_volume(v.volume + 0.04 * dy, cx);
-                v.show_controls(cx);
+                v.step_volume(0.05 * dy, cx);
             }))
             // A click on the picture plays / pauses at once. A double click is fullscreen: its
             // second press takes the first one's toggle back, so playback is as it was. (The
             // click count keeps growing while clicks come quickly: every even one is a second.)
             .on_mouse_down(MouseButton::Left, cx.listener(|v, ev: &MouseDownEvent, window, cx| {
-                v.toggle_play(cx);
+                // (a press beside the open menu closes it, and does nothing else)
+                if std::mem::take(&mut v.menu) {
+                    v.arm_hide(cx);
+                    cx.notify();
+                    return;
+                }
+                v.toggle_play_shown(cx);
                 if ev.click_count % 2 == 0 {
                     window.toggle_fullscreen();
                 }
             }));
         // the video's own window (Media Foundation, rustdecoder) goes over this rectangle (screen
-        // pixels); the controls stay at the bottom
+        // pixels): the whole view, where the controls are cut out of it (`holes`); rustdecoder's cannot be cut and ends above them
         // (inside this view: the title bar above it stays visible and draggable; the video's
         // window covered it when placed over the whole window)
         let (wx, wy) = (f32::from(window.bounds().origin.x) + ox, f32::from(window.bounds().origin.y) + oy);
+        let room = if self.rd_mode { ah - controls::BAR_H } else { ah };
         let rect = [
             ((wx + (aw - dw) / 2.0) * scale) as i32,
-            ((wy + (ah - 48.0 - dh.min(ah - 48.0)) / 2.0) * scale) as i32,
+            ((wy + (room - dh.min(room)) / 2.0) * scale) as i32,
             ((wx + (aw + dw) / 2.0) * scale) as i32,
-            ((wy + (ah - 48.0 + dh.min(ah - 48.0)) / 2.0) * scale) as i32,
+            ((wy + (room + dh.min(room)) / 2.0) * scale) as i32,
         ];
         let area = self.area.clone();
         root = root.child(
@@ -1097,16 +1032,19 @@ impl Render for MediaView {
                 }
             }
         } else if self.mf {
+            let holes: Vec<[i32; 4]> = self
+                .holes((aw, ah))
+                .iter()
+                .map(|[x, y, w, h]| [((wx + x) * scale) as i32, ((wy + y) * scale) as i32, ((wx + x + w) * scale).ceil() as i32, ((wy + y + h) * scale).ceil() as i32])
+                .collect();
+            let moved = self.mf_rect != Some(rect);
             if self.mf_rect != Some(rect) {
                 let first = self.mf_rect.is_none();
                 self.mf_rect = Some(rect);
                 let owner = crate::look::window::hwnd_of(window);
                 self.mf_owner = owner;
                 let path = self.path.clone();
-                #[cfg(windows)]
-                let r = windows::Win32::Foundation::RECT { left: rect[0], top: rect[1], right: rect[2], bottom: rect[3] };
-                #[cfg(not(windows))]
-                let r = rect;
+                let r = screen_rect(rect);
                 if first {
                     rf_win::preview_host::begin_show(owner);
                 }
@@ -1116,6 +1054,13 @@ impl Render for MediaView {
                     } else {
                         rf_win::preview_host::media_reposition(r);
                     }
+                });
+            }
+            if moved || holes != self.mf_holes {
+                self.mf_holes = holes.clone();
+                rf_win::sta::run_preview(move |_| {
+                    let cut: Vec<_> = holes.iter().map(|h| screen_rect(*h)).collect();
+                    rf_win::preview_host::media_set_holes(screen_rect(rect), &cut);
                 });
             }
         } else if let Some(img) = self.image.clone() {
@@ -1129,18 +1074,7 @@ impl Render for MediaView {
                     .object_fit(ObjectFit::Fill),
             );
         }
-        if controls {
-            root = root.child(
-                div()
-                    .absolute()
-                    .left_0()
-                    .right_0()
-                    .bottom_0()
-                    .bg(linear_gradient(0., linear_color_stop(hsla(0., 0., 0., 0.7), 0.), linear_color_stop(hsla(0., 0., 0., 0.0), 1.)))
-                    .pt_6()
-                    .child(self.render_controls(true, cx)),
-            );
-        }
+        root = root.children(self.render_over((aw, ah), window, cx));
         root.into_any_element()
     }
 }

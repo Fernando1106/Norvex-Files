@@ -943,7 +943,7 @@ pub mod preview_host {
         pub duration: f64,
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum MediaEvent { Playing(bool), DoubleClick }
+    pub enum MediaEvent { Playing(bool), DoubleClick, PointerMoved, Wheel(i16) }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum HandlerLookup {
         Found(u32),
@@ -972,6 +972,8 @@ pub mod preview_host {
     pub fn media_reposition(_rect: [i32; 4]) {}
     pub fn media_state() -> Option<MediaState> { None }
     pub fn media_set_sound(_volume: f32, _muted: bool) {}
+    pub fn media_set_speed(_speed: f32) {}
+    pub fn media_set_holes(_at: [i32; 4], _holes: &[[i32; 4]]) {}
 }
 
 pub mod propcols {

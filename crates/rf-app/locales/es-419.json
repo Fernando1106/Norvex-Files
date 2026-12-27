@@ -3575,5 +3575,14 @@
  "0640028a": "Windows",
  "786a8bfe": "Canal de actualizaciones",
  "ffe56b46": "Estable recibe solo las versiones publicadas. Canary recibe también las betas previas. Nightly recibe además las compilaciones diarias, que pueden fallar.",
- "732c8aad": "Estable"
+ "732c8aad": "Estable",
+ "2ac3a461": "Abrir videos en DirectLook",
+ "d2bbf7d8": "Un doble clic o Enter sobre un video lo abre en el reproductor propio de DirectLook en lugar del reproductor del sistema: línea de tiempo, volumen, velocidad y pantalla completa; las flechas izquierda y derecha recorren la carpeta.",
+ "5da7779c": "Retroceder 10 segundos",
+ "5b56240e": "Avanzar 10 segundos",
+ "62c4d3f5": "Salir de pantalla completa",
+ "e9994336": "Velocidad de reproducción",
+ "562114d2": "Repetir el video",
+ "5e3eea0a": "Abrir en la app predeterminada",
+ "7a5cfce9": "K reproducir · J L 10 s · ↑ ↓ volumen · M silencio · F pantalla"
 }

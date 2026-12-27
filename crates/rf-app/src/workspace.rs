@@ -1934,16 +1934,35 @@ fn one_selected_file(tab: &FolderView) -> Option<PathBuf> {
     tab.path_of(ei)
 }
 
-/// True for a picture that a double click or Enter should show in DirectLook (Settings → DirectLook → "Open pictures in
-/// DirectLook") instead of handing it to the system's photo viewer, whose arrows only walk the folder it was given.
+/// True for a picture or a video that a double click or Enter should show in DirectLook (Settings → DirectLook → "Open pictures
+/// in DirectLook", "Open videos in DirectLook") instead of handing it to the system's own app, whose arrows only walk the folder
+/// it was given.
 pub(crate) fn opens_in_look(path: &std::path::Path, cx: &App) -> bool {
     let s = cx.global::<crate::settings::Settings>();
-    s.look_pictures_open
-        && s.directlook_enabled
-        && path
-            .extension()
-            .map(|x| x.to_string_lossy().to_lowercase())
-            .is_some_and(|x| crate::look::viewers::image::EXTENSIONS.contains(&x.as_str()))
+    look_opens(path, s.look_pictures_open, s.look_videos_open) && s.directlook_enabled
+}
+
+fn look_opens(path: &std::path::Path, pictures: bool, videos: bool) -> bool {
+    use crate::look::viewers::{image, video};
+    path.extension().map(|x| x.to_string_lossy().to_lowercase()).is_some_and(|x| {
+        (pictures && image::EXTENSIONS.contains(&x.as_str())) || (videos && video::EXTENSIONS.contains(&x.as_str()))
+    })
+}
+
+#[cfg(test)]
+mod look_opens_tests {
+    use super::look_opens;
+    use std::path::Path;
+
+    #[test]
+    fn each_switch_opens_its_own_kind() {
+        let (picture, video) = (Path::new(r"C:\a.PNG"), Path::new(r"C:\a.Mp4"));
+        assert!(look_opens(picture, true, false) && !look_opens(video, true, false));
+        assert!(look_opens(video, false, true) && !look_opens(picture, false, true));
+        assert!(!look_opens(picture, false, false) && !look_opens(video, false, false));
+        assert!(!look_opens(Path::new(r"C:\code.ts"), true, true), "TypeScript");
+        assert!(!look_opens(Path::new(r"C:\song.mp3"), true, true));
+    }
 }
 
 /// Shows `path` in DirectLook the way Space does (`toggle_quick_look`): the list keeps its item selected, and the arrows in the
@@ -1951,7 +1970,11 @@ pub(crate) fn opens_in_look(path: &std::path::Path, cx: &App) -> bool {
 pub(crate) fn open_in_quick_look(path: PathBuf, size: u64) {
     *LOOK_FOLLOWED.lock().unwrap() = Some(path.clone());
     // an item inside an archive is extracted first
-    crate::archive_view::look_send(path, size, false);
+    if look_opens(&path, false, true) {
+        crate::archive_view::look_play(path, size);
+    } else {
+        crate::archive_view::look_send(path, size, false);
+    }
     crate::folder_view::QUICK_LOOK_OPEN.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 

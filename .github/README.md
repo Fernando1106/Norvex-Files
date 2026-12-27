@@ -33,6 +33,8 @@ El instalador no lleva firma digital, así que Windows puede avisar de que el ed
 
 - Nombre, logo e identificadores propios: se pueden tener los dos instalados a la vez.
 - Sin barra, menú Inicio, escritorio ni modo sin Explorador: de eso se encarga Norvex.
+- Reproductor de vídeo propio en DirectLook: miniaturas en la línea de tiempo, volumen, velocidad, repetir, pantalla completa y atajos.
+  Para abrir los vídeos con doble clic: Ajustes → DirectLook → "Abrir vídeos en DirectLook".
 - Las actualizaciones salen de este repositorio.
 
 Cómo se compila y se mantiene: [NORVEX.md](../NORVEX.md). El README del proyecto original está en [README.md](../README.md).

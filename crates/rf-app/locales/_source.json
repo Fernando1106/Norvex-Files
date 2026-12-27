@@ -21725,5 +21725,59 @@
   "key": "Kararlı (Stable)",
   "tr": "Kararlı (Stable)",
   "en": "Stable"
+ },
+ {
+  "id": "2ac3a461",
+  "key": "Videoları DirectLook'ta aç",
+  "tr": "Videoları DirectLook'ta aç",
+  "en": "Open videos in DirectLook"
+ },
+ {
+  "id": "d2bbf7d8",
+  "key": "Bir videoya çift tıklamak ya da Enter onu sistemin oynatıcısı yerine DirectLook'un kendi oynatıcısında açar: zaman çizgisi, ses, hız ve tam ekran; sol ve sağ oklar klasörde gezinir.",
+  "tr": "Bir videoya çift tıklamak ya da Enter onu sistemin oynatıcısı yerine DirectLook'un kendi oynatıcısında açar: zaman çizgisi, ses, hız ve tam ekran; sol ve sağ oklar klasörde gezinir.",
+  "en": "A double click or Enter on a video opens it in DirectLook's own player instead of the system's: timeline, volume, speed and full screen; the left and right arrows step through the folder."
+ },
+ {
+  "id": "5da7779c",
+  "key": "10 saniye geri",
+  "tr": "10 saniye geri",
+  "en": "Back 10 seconds"
+ },
+ {
+  "id": "5b56240e",
+  "key": "10 saniye ileri",
+  "tr": "10 saniye ileri",
+  "en": "Forward 10 seconds"
+ },
+ {
+  "id": "62c4d3f5",
+  "key": "Tam ekrandan çık",
+  "tr": "Tam ekrandan çık",
+  "en": "Exit full screen"
+ },
+ {
+  "id": "e9994336",
+  "key": "Oynatma hızı",
+  "tr": "Oynatma hızı",
+  "en": "Playback speed"
+ },
+ {
+  "id": "562114d2",
+  "key": "Videoyu yinele",
+  "tr": "Videoyu yinele",
+  "en": "Repeat the video"
+ },
+ {
+  "id": "5e3eea0a",
+  "key": "Varsayılan uygulamada aç",
+  "tr": "Varsayılan uygulamada aç",
+  "en": "Open in the default app"
+ },
+ {
+  "id": "7a5cfce9",
+  "key": "K oynat · J L 10 sn · ↑ ↓ ses · M sessiz · F tam ekran",
+  "tr": "K oynat · J L 10 sn · ↑ ↓ ses · M sessiz · F tam ekran",
+  "en": "K play · J L 10 s · ↑ ↓ volume · M mute · F full screen"
  }
 ]

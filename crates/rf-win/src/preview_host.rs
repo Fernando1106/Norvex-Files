@@ -332,6 +332,10 @@ pub enum MediaEvent {
     Playing(bool),
     /// The picture was double-clicked.
     DoubleClick,
+    /// The pointer moved over the picture (the look window's controls show themselves then).
+    PointerMoved,
+    /// The wheel turned over the picture, in notches (up is positive).
+    Wheel(i16),
 }
 
 static MEDIA_EVENTS: std::sync::Mutex<Option<Box<dyn Fn(MediaEvent) + Send>>> = std::sync::Mutex::new(None);
@@ -349,10 +353,12 @@ fn emit(e: MediaEvent) {
 
 thread_local! {
     static HOST: RefCell<Option<Host>> = const { RefCell::new(None) };
+    /// Where the pointer last was over the video.
+    static POINTER_AT: std::cell::Cell<isize> = const { std::cell::Cell::new(-1) };
 }
 
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
-    use windows::Win32::UI::WindowsAndMessaging::{KillTimer, WM_LBUTTONDBLCLK, WM_LBUTTONUP, WM_PAINT, WM_SIZE, WM_TIMER};
+    use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetForegroundWindow, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_PAINT, WM_SIZE, WM_TIMER};
     // the player, if any (never while HOST is borrowed: messages can arrive re-entrantly)
     let player = || HOST.with(|h| h.try_borrow().ok().and_then(|h| h.as_ref().and_then(|x| x.player.as_ref().map(|p| p.mp.clone()))));
     match msg {
@@ -375,6 +381,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
             let ready = unsafe { mp.GetMediaItem() }.is_ok();
             let started = ready && {
                 apply_sound(&mp);
+                apply_speed(&mp);
                 // (the place it was left at, once: the position can only be set when the file is open)
                 let from = HOST.with(|h| h.try_borrow_mut().ok().and_then(|mut h| h.as_mut()?.player.as_mut()?.start_at.take()));
                 if let Some(secs) = from {
@@ -424,12 +431,35 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
         }
         // clicking the video toggles play / pause, like most players; a double click (two
         // clicks: paused and resumed, or the other way round) is the app's to answer (fullscreen)
+        WM_LBUTTONDOWN => {
+            // (this window never has the keyboard: a press on the picture gives it to the window it lies over, as a press on any
+            // other part of that one does)
+            let owner = HOST.with(|h| h.try_borrow().ok().and_then(|h| h.as_ref().map(|x| x.owner))).unwrap_or(0);
+            if owner != 0 {
+                unsafe {
+                    let _ = SetForegroundWindow(HWND(owner as *mut _));
+                }
+            }
+            LRESULT(0)
+        }
         WM_LBUTTONUP => {
             media_toggle();
             LRESULT(0)
         }
         WM_LBUTTONDBLCLK => {
             emit(MediaEvent::DoubleClick);
+            LRESULT(0)
+        }
+        // (Windows also sends this one when only the window under a resting pointer changed: the controls would come back the
+        // moment they are taken away)
+        WM_MOUSEMOVE => {
+            if POINTER_AT.with(|p| p.replace(lp.0)) != lp.0 {
+                emit(MediaEvent::PointerMoved);
+            }
+            LRESULT(0)
+        }
+        WM_MOUSEWHEEL if player().is_some() => {
+            emit(MediaEvent::Wheel((wp.0 >> 16) as u16 as i16 / 120));
             LRESULT(0)
         }
         _ => unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
@@ -457,6 +487,27 @@ fn apply_sound(mp: &windows::Win32::Media::MediaFoundation::IMFPMediaPlayer) {
     unsafe {
         let _ = mp.SetVolume(v);
         let _ = mp.SetMute(m);
+    }
+}
+
+/// How quickly the video Windows plays goes (1.0 as recorded, as f32 bits), as [`SOUND_VOLUME`].
+static SPEED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3f80_0000);
+
+fn apply_speed(mp: &windows::Win32::Media::MediaFoundation::IMFPMediaPlayer) {
+    let speed = f32::from_bits(SPEED.load(std::sync::atomic::Ordering::Relaxed));
+    unsafe {
+        // (a rate set again starts the sound over: only when it differs)
+        if mp.GetRate().map_or(speed != 1.0, |now| now != speed) && let Err(e) = mp.SetRate(speed) {
+            log::info!("media player: speed {speed} refused: {e}");
+        }
+    }
+}
+
+/// Sets the speed of the video Windows plays, now and for the file that opens next. STA thread.
+pub fn media_set_speed(speed: f32) {
+    SPEED.store(speed.to_bits(), std::sync::atomic::Ordering::Relaxed);
+    if let Some(mp) = current_player() {
+        apply_speed(&mp);
     }
 }
 
@@ -743,12 +794,35 @@ pub fn media_reposition(rect: RECT) {
     }
 }
 
+/// Cuts `holes` out of the video's window, which lies over `at` (both in screen pixels): what the look window draws there, its
+/// controls, is seen and clicked through them. None: the whole picture. STA thread.
+pub fn media_set_holes(at: RECT, holes: &[RECT]) {
+    use windows::Win32::Graphics::Gdi::{CombineRgn, CreateRectRgn, DeleteObject, RGN_DIFF, SetWindowRgn};
+    let Some(hwnd) = HOST.with(|h| h.borrow().as_ref().filter(|x| x.player.is_some() && x.owner != 0).map(|x| x.hwnd)) else { return };
+    unsafe {
+        if holes.is_empty() {
+            SetWindowRgn(hwnd, None, true);
+            return;
+        }
+        let shape = CreateRectRgn(0, 0, at.right - at.left, at.bottom - at.top);
+        for r in holes {
+            let hole = CreateRectRgn(r.left - at.left, r.top - at.top, r.right - at.left, r.bottom - at.top);
+            CombineRgn(Some(shape), Some(shape), Some(hole), RGN_DIFF);
+            let _ = DeleteObject(hole.into());
+        }
+        // (the region is Windows' from here on)
+        SetWindowRgn(hwnd, Some(shape), true);
+    }
+}
+
 /// Stops and releases our player (the file is closed).
 fn stop_player() {
-    let p = HOST.with(|h| h.borrow_mut().as_mut().and_then(|x| x.player.take()));
-    if let Some(p) = p {
+    let p = HOST.with(|h| h.borrow_mut().as_mut().and_then(|x| x.player.take().map(|p| (p, x.hwnd))));
+    if let Some((p, hwnd)) = p {
         unsafe {
             let _ = p.mp.Shutdown();
+            // (the window is used again: the next video starts whole, see `media_set_holes`)
+            windows::Win32::Graphics::Gdi::SetWindowRgn(hwnd, None, false);
         }
     }
 }

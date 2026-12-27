@@ -9,11 +9,18 @@ use std::time::{Duration, Instant};
 use crate::audio_out::AudioSink;
 use crate::clock::Clock;
 use crate::source::{Frame, Media};
+use crate::stretch::Stretch;
 
 /// Çözücünün önde tuttuğu kare sayısı.
 const AHEAD: usize = 8;
 /// Bir seferde çözülen ses karesi.
 const AUDIO_CHUNK: usize = 1024;
+
+/// The slowest and the quickest a file plays.
+const SPEEDS: std::ops::RangeInclusive<f64> = 0.25..=4.0;
+/// Silence fed after the end of the sound at another speed: the last pieces come out of the stretcher with it, and the clock,
+/// which counts what was played, gets to the end.
+const TAIL: f64 = 0.25;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PlayerState {
@@ -24,10 +31,11 @@ pub struct PlayerState {
     pub ended: bool,
 }
 
-#[derive(Default)]
 struct Ctl {
     playing: bool,
     looping: bool,
+    /// 1.0 = as recorded.
+    speed: f64,
     volume: f32,
     muted: bool,
     position: f64,
@@ -36,6 +44,12 @@ struct Ctl {
     seek: Option<f64>,
     /// Her atlamada artar: çözücü kuyruğunu atıp yeni konumdan başlar.
     generation: u64,
+}
+
+impl Default for Ctl {
+    fn default() -> Self {
+        Ctl { playing: false, looping: false, speed: 1.0, volume: 1.0, muted: false, position: 0.0, ended: false, seek: None, generation: 0 }
+    }
 }
 
 struct Shared {
@@ -61,7 +75,7 @@ impl Player {
         let info = media.info();
         let fps = info.video.as_ref().map(|v| v.frame_rate.as_f64()).filter(|f| *f > 0.0).unwrap_or(25.0);
         let shared = Arc::new(Shared {
-            ctl: Mutex::new(Ctl { volume: 1.0, ..Default::default() }),
+            ctl: Mutex::new(Ctl::default()),
             queue: Mutex::new(VecDeque::new()),
             current: Mutex::new(None),
             stop: AtomicBool::new(false),
@@ -104,6 +118,13 @@ impl Player {
 
     pub fn set_loop(&mut self, on: bool) {
         lock(&self.shared.ctl).looping = on;
+    }
+
+    /// How quickly the file plays (1.0 as recorded); the sound keeps its pitch.
+    pub fn set_speed(&mut self, speed: f64) {
+        if speed.is_finite() {
+            lock(&self.shared.ctl).speed = speed.clamp(*SPEEDS.start(), *SPEEDS.end());
+        }
     }
 
     pub fn set_volume(&mut self, v: f32) {
@@ -221,24 +242,32 @@ fn clock_loop(s: &Shared, media: &Media, mut sink: Box<dyn AudioSink>) {
     let mut pending: Vec<f32> = Vec::new();
     let mut playing = false;
     let mut applied_volume = -1.0f32;
+    let mut speed = 1.0f64;
+    let mut stretch: Option<Stretch> = None;
     sink.pause(true);
     while !s.stop.load(Ordering::Relaxed) {
-        let (want_play, seek, looping, vol) = {
+        let (want_play, seek, looping, vol, want_speed) = {
             let mut c = lock(&s.ctl);
-            (c.playing, c.seek.take(), c.looping, if c.muted { 0.0 } else { c.volume })
+            (c.playing, c.seek.take(), c.looping, if c.muted { 0.0 } else { c.volume }, c.speed)
         };
         if vol != applied_volume {
             sink.set_volume(vol);
             applied_volume = vol;
         }
-        let pos_now = |sink: &dyn AudioSink, anchor_at: Option<Instant>, anchor: f64, anchor_played: u64| -> f64 {
+        let pos_now = |sink: &dyn AudioSink, anchor_at: Option<Instant>, anchor: f64, anchor_played: u64, speed: f64| -> f64 {
             if audio_channels.is_some() {
-                anchor + (Clock::audio(sink).now() - anchor_played as f64 / rate as f64)
+                anchor + (Clock::audio(sink).now() - anchor_played as f64 / rate as f64) * speed
             } else {
-                anchor + anchor_at.map_or(0.0, |t| Clock::wall(t).now())
+                anchor + anchor_at.map_or(0.0, |t| Clock::wall(t).now()) * speed
             }
         };
-        if let Some(t) = seek {
+        // another speed: the sound goes on from where it is, made anew (what was queued has the old speed)
+        let from_here = (want_speed != speed).then(|| pos_now(&*sink, anchor_at, anchor, anchor_played, speed).clamp(0.0, s.duration.max(0.0)));
+        if from_here.is_some() {
+            speed = want_speed;
+        }
+        if let Some(t) = seek.or(from_here) {
+            stretch = (speed != 1.0).then(|| Stretch::new(rate, out_ch, speed));
             sink.flush();
             pending.clear();
             anchor = t;
@@ -248,11 +277,11 @@ fn clock_loop(s: &Shared, media: &Media, mut sink: Box<dyn AudioSink>) {
         }
         if want_play != playing {
             if want_play {
-                anchor = pos_now(&*sink, anchor_at, anchor, anchor_played);
+                anchor = pos_now(&*sink, anchor_at, anchor, anchor_played, speed);
                 anchor_played = sink.played_frames();
                 anchor_at = Some(Instant::now());
             } else {
-                anchor = pos_now(&*sink, anchor_at, anchor, anchor_played);
+                anchor = pos_now(&*sink, anchor_at, anchor, anchor_played, speed);
                 anchor_played = sink.played_frames();
                 anchor_at = None;
             }
@@ -262,13 +291,26 @@ fn clock_loop(s: &Shared, media: &Media, mut sink: Box<dyn AudioSink>) {
         if playing && let Some(mc) = audio_channels {
             loop {
                 if pending.is_empty() {
-                    if next_sample as f64 / rate as f64 >= s.duration {
+                    let at = next_sample as f64 / rate as f64;
+                    if let Some(st) = stretch.as_mut().filter(|_| at >= s.duration && at < s.duration + TAIL * speed) {
+                        next_sample += AUDIO_CHUNK as i64;
+                        pending = st.push(&vec![0.0; AUDIO_CHUNK * out_ch]);
+                        continue;
+                    }
+                    if at >= s.duration {
                         break;
                     }
                     match media.audio(next_sample, AUDIO_CHUNK, rate) {
                         Ok(a) => {
                             next_sample += (a.len() / mc.max(1)) as i64;
                             pending = map_channels(&a, mc, out_ch);
+                            if let Some(st) = stretch.as_mut().filter(|_| !a.is_empty()) {
+                                pending = st.push(&pending);
+                                // (it gives nothing until it has a whole piece)
+                                if pending.is_empty() {
+                                    continue;
+                                }
+                            }
                         }
                         Err(_) => break,
                     }
@@ -283,7 +325,7 @@ fn clock_loop(s: &Shared, media: &Media, mut sink: Box<dyn AudioSink>) {
                 }
             }
         }
-        let mut pos = pos_now(&*sink, anchor_at, anchor, anchor_played).max(0.0);
+        let mut pos = pos_now(&*sink, anchor_at, anchor, anchor_played, speed).max(0.0);
         let mut c = lock(&s.ctl);
         if c.seek.is_none() {
             if playing && pos >= s.duration {

@@ -842,6 +842,9 @@ impl Render for LookWindow {
                     return;
                 }
                 match k {
+                    // A video's keys are a player's (Space plays and pauses, Escape leaves full screen first). Here the preview has the
+                    // keyboard: Space in the list it was opened from still closes it.
+                    _ if v.viewer.name() == "video" && v.viewer.on_key(k, m, window, cx) => cx.notify(),
                     "escape" | "space" => window.remove_window(),
                     "enter" => {
                         v.open_file();

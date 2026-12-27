@@ -29,6 +29,9 @@ pub enum Msg {
     Show(PathBuf, ShowOpts),
     /// Açıksa kapat, değilse göster (rustyfiles'ta Boşluk).
     Toggle(PathBuf),
+    /// A video opened with a double click: shown whether a preview is open or not, and given the keyboard, so that the player's keys
+    /// work at once (Space pauses instead of closing it).
+    Play(PathBuf),
     /// Seçim değişti: açıksa bu dosyaya geç, değilse bir şey yapma.
     Follow(PathBuf),
     /// Two files side by side (Space on two selected files): left, right.
@@ -49,7 +52,7 @@ impl Msg {
     /// Messages that may open or raise a preview window in the DirectLook process and need Windows
     /// foreground permission when "Focus the window when it opens" is on (issue 4445).
     pub fn grants_foreground(&self) -> bool {
-        matches!(self, Msg::Show(..) | Msg::Toggle(..) | Msg::Compare(..))
+        matches!(self, Msg::Show(..) | Msg::Toggle(..) | Msg::Play(..) | Msg::Compare(..))
     }
 
     pub fn encode(&self) -> String {
@@ -57,6 +60,7 @@ impl Msg {
         match self {
             Msg::Show(p, o) => format!("{PREFIX}show|{}|{}", opts(o), p.display()),
             Msg::Toggle(p) => format!("{PREFIX}toggle|{}", p.display()),
+            Msg::Play(p) => format!("{PREFIX}play|{}", p.display()),
             Msg::Follow(p) => format!("{PREFIX}follow|{}", p.display()),
             // (U+001F, which no Windows path holds, parts the two)
             Msg::Compare(a, b) => format!("{PREFIX}compare|{}{PAIR}{}", a.display(), b.display()),
@@ -89,6 +93,7 @@ impl Msg {
                 Msg::Show(PathBuf::from(path), o)
             }
             "toggle" => Msg::Toggle(PathBuf::from(arg)),
+            "play" => Msg::Play(PathBuf::from(arg)),
             "follow" => Msg::Follow(PathBuf::from(arg)),
             "compare" => {
                 let (a, b) = arg.split_once(PAIR)?;
@@ -213,6 +218,7 @@ mod tests {
         for m in [
             Msg::Show(p.clone(), ShowOpts { topmost: true, pin: false }),
             Msg::Toggle(p.clone()),
+            Msg::Play(p.clone()),
             Msg::Follow(p.clone()),
             Msg::Compare(p.clone(), PathBuf::from(r"D:\yedek\ş|x.mp4")),
             Msg::Close,

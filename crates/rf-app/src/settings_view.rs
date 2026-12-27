@@ -6390,6 +6390,16 @@ fn look(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         )),
         switch("dl-pictures-open", p, po, move |_, cx| settings::update(cx, |s| s.look_pictures_open = !po)),
     ));
+    let vo = s.look_videos_open;
+    v.push(card(
+        p,
+        L::Play,
+        t!("Videoları DirectLook'ta aç"),
+        Some(t!(
+            "Bir videoya çift tıklamak ya da Enter onu sistemin oynatıcısı yerine DirectLook'un kendi oynatıcısında açar: zaman çizgisi, ses, hız ve tam ekran; sol ve sağ oklar klasörde gezinir."
+        )),
+        switch("dl-videos-open", p, vo, move |_, cx| settings::update(cx, |s| s.look_videos_open = !vo)),
+    ));
     v.push(card(
         p,
         L::Monitor,
