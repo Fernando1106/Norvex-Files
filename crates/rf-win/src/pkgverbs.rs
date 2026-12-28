@@ -243,7 +243,7 @@ thread_local! {
 }
 
 /// The items as the shell's array (real item ids, so the command sees what Explorer would give it).
-fn item_array(items: &[PathBuf]) -> windows::core::Result<IShellItemArray> {
+pub(crate) fn item_array(items: &[PathBuf]) -> windows::core::Result<IShellItemArray> {
     let mut ids: Vec<*mut ITEMIDLIST> = Vec::new();
     for p in items {
         let w = crate::wide::wide(p);

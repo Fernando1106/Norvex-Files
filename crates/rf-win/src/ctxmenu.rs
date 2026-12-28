@@ -907,6 +907,17 @@ fn made_file(before: &std::collections::HashSet<std::ffi::OsString>, after: std:
     new.next().is_none().then_some(one)
 }
 
+/// The pictures that Windows' "Set as desktop background" was chosen for, when it is for several: that is ours to do (see
+/// [`crate::fileactions::set_wallpapers`]). One picture stays Windows'.
+fn wallpapers_are_ours(verb: &str, items: &[PathBuf]) -> Option<Vec<PathBuf>> {
+    if items.len() < 2 || !verb.eq_ignore_ascii_case("setdesktopwallpaper") {
+        return None;
+    }
+    // the row comes from the first item's type: other files selected with the pictures are left out
+    let pictures: Vec<PathBuf> = items.iter().filter(|p| crate::fileactions::is_image(p)).cloned().collect();
+    (!pictures.is_empty()).then_some(pictures)
+}
+
 fn invoke_offset(owner: HWND, cm: &IContextMenu, dir: Option<&Path>, items: &[PathBuf], offset: u32, (x, y): (i32, i32), own_rows: bool) -> anyhow::Result<MenuOutcome> {
     let verb = verb_of(cm, offset as usize);
     if verb.eq_ignore_ascii_case("rename") {
@@ -920,6 +931,10 @@ fn invoke_offset(owner: HWND, cm: &IContextMenu, dir: Option<&Path>, items: &[Pa
         && let Some(target) = shortcut_location(items)
     {
         return Ok(MenuOutcome::OpenLocation(target));
+    }
+    if let Some(pictures) = wallpapers_are_ours(&verb, items) {
+        crate::fileactions::set_wallpapers(&pictures)?;
+        return Ok(MenuOutcome::Invoked(verb));
     }
     // (the ANSI copy only for an ASCII path: other text would reach an ANSI handler as UTF-8 bytes; Unicode handlers read the W one)
     let dir_a = dir.filter(|d| d.to_string_lossy().is_ascii()).and_then(|d| std::ffi::CString::new(d.to_string_lossy().as_bytes()).ok());
@@ -1768,6 +1783,17 @@ mod background_cascading_menus {
         fn drop(&mut self) {
             let _ = windows_registry::CURRENT_USER.remove_tree(&self.0);
         }
+    }
+
+    #[test]
+    fn several_pictures_are_made_the_background_by_us() {
+        let p = |n: &str| PathBuf::from(format!(r"C:\x\{n}"));
+        let ours = |verb: &str, items: &[PathBuf]| super::wallpapers_are_ours(verb, items);
+        assert_eq!(ours("setdesktopwallpaper", &[p("a.jpg"), p("b.PNG")]), Some(vec![p("a.jpg"), p("b.PNG")]));
+        assert_eq!(ours("SetDesktopWallpaper", &[p("a.jpg"), p("notes.txt"), p("b.jpg")]), Some(vec![p("a.jpg"), p("b.jpg")]), "only the pictures");
+        assert_eq!(ours("setdesktopwallpaper", &[p("a.jpg")]), None, "one picture stays Windows'");
+        assert_eq!(ours("setdesktopwallpaper", &[p("a.txt"), p("b.txt")]), None);
+        assert_eq!(ours("open", &[p("a.jpg"), p("b.jpg")]), None);
     }
 
     struct SessionGuard(Option<u64>);

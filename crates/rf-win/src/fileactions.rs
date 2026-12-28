@@ -91,6 +91,37 @@ pub fn set_wallpaper(path: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Several pictures chosen as the desktop background: a slideshow of them, asked of Windows directly. When Windows does not take it
+/// (or no Explorer runs to turn the pictures), the first picture is set, so the command always does something.
+///
+/// WHY: Windows' own "Set as desktop background" answers "Not implemented" (0x80004001) for more than one picture when it is run from
+/// our menu, with a message box that names only the first one, so it looked as if that picture was broken.
+///
+/// Call on a shell STA thread. How often the picture changes, and the shuffle, stay as the user has them in Windows' settings.
+pub fn set_wallpapers(pictures: &[PathBuf]) -> anyhow::Result<()> {
+    use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
+    use windows::Win32::UI::Shell::{DesktopWallpaper, IDesktopWallpaper};
+    let Some(first) = pictures.first() else { anyhow::bail!("no picture to set") };
+    // (with no Explorer the activation may never come back, see `desktop::wallpaper::read_com`)
+    if pictures.len() > 1 && crate::desktop::showdesktop::explorer_running() {
+        let made = (|| -> windows::core::Result<()> {
+            let array = crate::pkgverbs::item_array(pictures)?;
+            unsafe {
+                let desktop: IDesktopWallpaper = CoCreateInstance(&DesktopWallpaper, None, CLSCTX_ALL)?;
+                desktop.SetSlideshow(&array)
+            }
+        })();
+        match made {
+            Ok(()) => {
+                log::info!("wallpaper: a slideshow of {} pictures", pictures.len());
+                return Ok(());
+            }
+            Err(e) => log::warn!("wallpaper: no slideshow of {} pictures ({e}); the first one is set", pictures.len()),
+        }
+    }
+    set_wallpaper(first)
+}
+
 /// Installs a font for the current user: copies it into
 /// `%LOCALAPPDATA%\Microsoft\Windows\Fonts`, registers it under HKCU and tells running apps.
 /// Returns the installed copy.
